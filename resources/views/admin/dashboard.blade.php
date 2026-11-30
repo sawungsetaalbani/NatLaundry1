@@ -266,19 +266,22 @@ const bentukPenjualan = (d) => {
 async function muatGrafikPenjualan(s) {
   let url, sub;
   if (s.mode === 'tahunan') {
-    url = `/admin/dashboard/grafik-penjualan?mode=tahunan&from=${s.from}&to=${s.to}`;
+    url = `/admin/dashboard/grafik-penjualan?mode=tahun&start_year=${s.from}&end_year=${s.to}`;
     sub = `TAHUN - ${s.from} S.D ${s.to}`;
   } else if (s.mode === 'mingguan') {
-    url = `/admin/dashboard/grafik-penjualan?mode=mingguan&year=${s.year}&month=${s.month}`;
+    url = `/admin/dashboard/grafik-penjualan?mode=minggu&year=${s.year}&month=${s.month}`;
     sub = `MINGGU - ${BULAN_PENUH[s.month - 1]} ${s.year}`;
   } else {
-    url = `/admin/dashboard/grafik-penjualan?mode=bulanan&year=${s.year}`;
+    url = `/admin/dashboard/grafik-penjualan?mode=bulan&year=${s.year}`;
     sub = `BULAN - ${s.year}`;
   }
   $('sub-penjualan').textContent = sub;
   try {
     const g = await api(url);
-    const labels = g.data.map((x, i) => x.label ?? BULAN_PENDEK[i]);
+    const labels = g.data.map((x, i) =>
+      x.tahun !== undefined ? String(x.tahun)
+      : x.minggu !== undefined ? 'Minggu ' + x.minggu
+      : BULAN_PENDEK[i]);
     chartPenjualan = buatGrafik('grafik', chartPenjualan, labels, g.data.map(x => x.total), WARNA, rpt);
   } catch (e) { alert(e.message); }
 }
@@ -303,8 +306,8 @@ const bentukPelanggan = (d) => `${JUDUL}
 async function muatGrafikPelanggan(s) {
   $('sub-pelanggan').textContent = `BERDASARKAN BULAN - ${s.year}`;
   try {
-    const g = await api(`/admin/dashboard/grafik-pelanggan?year=${s.year}`);
-    chartPelanggan = buatGrafik('grafik-pelanggan', chartPelanggan, BULAN_PENDEK, g.data.map(x => x.total),
+    const g = await api(`/admin/dashboard/grafik-pelanggan-baru?mode=bulan&year=${s.year}`);
+    chartPelanggan = buatGrafik('grafik-pelanggan', chartPelanggan, BULAN_PENDEK, g.data.map(x => x.total_pelanggan),
       WARNA_PELANGGAN, (v) => v + ' pelanggan');
   } catch (e) { alert(e.message); }
 }

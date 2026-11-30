@@ -10,41 +10,23 @@ use App\Http\Controllers\DetailPesananController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaporanController;
 
-/*
-|--------------------------------------------------------------------------
-| AUTH (login & register khusus admin / pengguna sistem)
-|--------------------------------------------------------------------------
-*/
+//publik
+Route::get('/layanan', [LayananController::class, 'index']);
+Route::get('/layanan/{id}', [LayananController::class, 'show']);
+Route::get('/jenis-layanan', [JenisLayananController::class, 'index']);
+Route::post('/pesanan/lacak', [PesananController::class, 'lacak']);
+
+//auth admin
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
     });
 });
 
-/*
-|--------------------------------------------------------------------------
-| PUBLIK (tanpa login)
-|--------------------------------------------------------------------------
-*/
-Route::get('/layanan', [LayananController::class, 'index']);
-Route::get('/layanan/{id}', [LayananController::class, 'show']);
-Route::get('/jenis-layanan', [JenisLayananController::class, 'index']);
-
-// cek pesanan lewat kode (form Redeem di beranda)
-Route::get('/pesanan/kode/{kode}', [PesananController::class, 'byKode']);
-Route::get('/pesanan/kode/{kode}/export-pdf', [PesananController::class, 'exportPdfByKode']);
-Route::get('/pesanan/kode/{kode}/riwayat', [PesananController::class, 'riwayatByKode']);
-Route::get('/pesanan/kode/{kode}/riwayat/export-pdf', [PesananController::class, 'exportRiwayatPdfByKode']);
-
-/*
-|--------------------------------------------------------------------------
-| ADMIN (wajib login + role admin)
-|--------------------------------------------------------------------------
-*/
+//admin
 Route::middleware(['auth:sanctum', 'role:admin'])
     ->prefix('admin')
     ->group(function () {
@@ -65,8 +47,10 @@ Route::middleware(['auth:sanctum', 'role:admin'])
 
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/dashboard/grafik-penjualan', [DashboardController::class, 'grafikPenjualan']);
-        Route::get('/dashboard/grafik-pelanggan', [DashboardController::class, 'grafikPelanggan']);
-        Route::get('/dashboard/pesanan', [DashboardController::class, 'pesananDiproses']);
+        Route::get('/dashboard/pesanan-diproses', [DashboardController::class, 'pesananDiproses']);
+        Route::get('/dashboard/grafik-pelanggan-baru', [DashboardController::class, 'grafikPelangganBaru']);
+        // alias supaya URL lama/baru dua-duanya jalan
+        Route::get('/dashboard/grafik-pelanggan', [DashboardController::class, 'grafikPelangganBaru']);
 
         Route::get('/laporan', [LaporanController::class, 'index']);
         Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf']);

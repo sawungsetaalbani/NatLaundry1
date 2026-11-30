@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pesanan;
 use App\Models\Pengguna;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -26,17 +24,15 @@ class DashboardController extends Controller
             ], 422);
         }
 
-        $pesananLunas = Pesanan::where(
-            'status_pembayaran',
-            'Lunas'
-        );
+        $pesananLunas = Pesanan::where('status_pembayaran', 'Lunas')
+            ->where('status_pesanan', '!=', 'Dibatalkan');
 
         $totalPendapatan = (clone $pesananLunas)
             ->sum('total_harga');
 
         $pendapatanBulanan = (clone $pesananLunas)
-            ->whereYear('tgl_pesanan', $tahun)
-            ->whereMonth('tgl_pesanan', $bulan)
+            ->whereYear('created_at', $tahun)
+            ->whereMonth('created_at', $bulan)
             ->sum('total_harga');
 
         return response()->json([
@@ -60,106 +56,254 @@ class DashboardController extends Controller
         ]);
     }
 
-    /**
-     * Grafik penjualan (pesanan Lunas).
-     * mode=tahunan  -> from, to
-     * mode=bulanan  -> year            (default)
-     * mode=mingguan -> year, month
-     */
     public function grafikPenjualan(Request $request)
     {
-        $mode = $request->query('mode', 'bulanan');
+        $request->merge([
+            'mode' => $request->query('mode') ?: 'bulan',
+            'year' => $request->query('year') ?: now()->year,
+        ]);
 
-        $dasar = fn () => Pesanan::query()->where('status_pembayaran', 'Lunas');
+        $validated = $request->validate([
+            'mode' => 'required|in:tahun,bulan,minggu',
+            'start_year' => 'required_if:mode,tahun|integer|min:2000|max:2100',
+            'end_year' => 'required_if:mode,tahun|integer|min:2000|max:2100',
+            'year' => 'required_if:mode,bulan,minggu|integer|min:2000|max:2100',
+            'month' => 'required_if:mode,minggu|integer|between:1,12',
+        ]);
+        $mode = $validated['mode'];
 
-        if ($mode === 'tahunan') {
-            $from = (int) $request->query('from', now()->year);
-            $to   = (int) $request->query('to', $from);
-            if ($from > $to) {
-                [$from, $to] = [$to, $from];
+        if (
+            $mode === 'tahun' &&
+            $validated['start_year'] > $validated['end_year']
+        ) {
+            return response()->json([
+                'message' => 'Tahun awal tidak boleh melebihi tahun akhir.'
+            ], 422);
+        }
+
+        $query = Pesanan::where('status_pembayaran', 'Lunas')
+            ->where('status_pesanan', '!=', 'Dibatalkan');
+
+        $grafik = [];
+
+        if ($mode === 'tahun') {
+            $data = (clone $query)
+                ->selectRaw(
+                    'YEAR(created_at) as tahun, SUM(total_harga) as total'
+                )
+                ->whereBetween('created_at', [
+                    $validated['start_year'] . '-01-01 00:00:00',
+                    $validated['end_year'] . '-12-31 23:59:59',
+                ])
+                ->groupByRaw('YEAR(created_at)')
+                ->get()
+                ->keyBy('tahun');
+
+            for ($tahun = $validated['start_year']; $tahun <= $validated['end_year']; $tahun++) {
+                $grafik[] = [
+                    'tahun' => $tahun,
+                    'total' => (float) ($data->get($tahun)?->total ?? 0),
+                ];
             }
 
-            if ($from < 2000 || $to > 2100) {
-                return response()->json(['message' => 'Rentang tahun tidak valid.'], 422);
+        } elseif ($mode === 'bulan') {
+            $tahun = $validated['year'];
+
+            $data = (clone $query)
+                ->selectRaw(
+                    'MONTH(created_at) as bulan, SUM(total_harga) as total'
+                )
+                ->whereYear('created_at', $tahun)
+                ->groupByRaw('MONTH(created_at)')
+                ->get()
+                ->keyBy('bulan');
+
+            for ($bulan = 1; $bulan <= 12; $bulan++) {
+                $grafik[] = [
+                    'bulan' => $bulan,
+                    'total' => (float) (
+                        $data->get($bulan)?->total ?? 0
+                    ),
+                ];
             }
 
-            $rows = $dasar()
-                ->whereYear('tgl_pesanan', '>=', $from)
-                ->whereYear('tgl_pesanan', '<=', $to)
-                ->selectRaw('YEAR(tgl_pesanan) as k, SUM(total_harga) as total')
-                ->groupBy('k')
-                ->pluck('total', 'k');
+        } elseif ($mode === 'minggu') {
+            $tahun = $validated['year'];
+            $bulan = $validated['month'];
 
-            $data = [];
-            for ($t = $from; $t <= $to; $t++) {
-                $data[] = ['label' => (string) $t, 'total' => (float) ($rows[$t] ?? 0)];
-            }
-        } elseif ($mode === 'mingguan') {
-            $year  = (int) $request->query('year', now()->year);
-            $month = (int) $request->query('month', now()->month);
+            $data = (clone $query)
+                ->selectRaw("
+                    CASE
+                        WHEN DAY(created_at) BETWEEN 1 AND 7 THEN 1
+                        WHEN DAY(created_at) BETWEEN 8 AND 14 THEN 2
+                        WHEN DAY(created_at) BETWEEN 15 AND 21 THEN 3
+                        WHEN DAY(created_at) BETWEEN 22 AND 28 THEN 4
+                        ELSE 5
+                    END as minggu,
+                    SUM(total_harga) as total
+                ")
+                ->whereYear('created_at', $tahun)
+                ->whereMonth('created_at', $bulan)
+                ->groupByRaw("
+                    CASE
+                        WHEN DAY(created_at) BETWEEN 1 AND 7 THEN 1
+                        WHEN DAY(created_at) BETWEEN 8 AND 14 THEN 2
+                        WHEN DAY(created_at) BETWEEN 15 AND 21 THEN 3
+                        WHEN DAY(created_at) BETWEEN 22 AND 28 THEN 4
+                        ELSE 5
+                    END
+                ")
+                ->get()
+                ->keyBy('minggu');
 
-            if ($year < 2000 || $year > 2100 || $month < 1 || $month > 12) {
-                return response()->json(['message' => 'Bulan atau tahun tidak valid.'], 422);
-            }
-
-            $jumlahMinggu = (int) ceil(Carbon::create($year, $month, 1)->daysInMonth / 7);
-
-            $rows = $dasar()
-                ->whereYear('tgl_pesanan', $year)
-                ->whereMonth('tgl_pesanan', $month)
-                ->selectRaw('CEIL(DAY(tgl_pesanan) / 7) as k, SUM(total_harga) as total')
-                ->groupBy('k')
-                ->pluck('total', 'k');
-
-            $data = [];
-            for ($m = 1; $m <= $jumlahMinggu; $m++) {
-                $data[] = ['label' => 'Mg ' . $m, 'total' => (float) ($rows[$m] ?? 0)];
-            }
-        } else { // bulanan
-            $year = (int) $request->query('year', now()->year);
-
-            if ($year < 2000 || $year > 2100) {
-                return response()->json(['message' => 'Tahun tidak valid.'], 422);
-            }
-
-            $nama = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agust', 'Sep', 'Okt', 'Nov', 'Des'];
-
-            $rows = $dasar()
-                ->whereYear('tgl_pesanan', $year)
-                ->selectRaw('MONTH(tgl_pesanan) as k, SUM(total_harga) as total')
-                ->groupBy('k')
-                ->pluck('total', 'k');
-
-            $data = [];
-            for ($b = 1; $b <= 12; $b++) {
-                $data[] = ['label' => $nama[$b - 1], 'total' => (float) ($rows[$b] ?? 0)];
+            for ($minggu = 1; $minggu <= 5; $minggu++) {
+                $grafik[] = [
+                    'minggu' => $minggu,
+                    'total' => (float) (
+                        $data->get($minggu)?->total ?? 0
+                    ),
+                ];
             }
         }
 
         return response()->json([
-            'success' => true,
-            'mode'    => $mode,
-            'data'    => $data,
+            'mode' => $mode,
+            'filter' => [
+                'start_year' => $validated['start_year'] ?? null,
+                'end_year' => $validated['end_year'] ?? null,
+                'year' => $validated['year'] ?? null,
+                'month' => $validated['month'] ?? null,
+            ],
+            'data' => $grafik,
         ]);
     }
 
-    public function grafikPelanggan(Request $request)
+    public function grafikPelangganBaru(Request $request)
     {
-        $year = (int) $request->query('year', now()->year);
+        $request->merge([
+            'mode' => $request->query('mode') ?: 'bulan',
+            'year' => $request->query('year') ?: now()->year,
+        ]);
 
-        $perBulan = DB::table('pengguna')
-            ->where('role', 'pelanggan')
-            ->whereYear('created_at', $year)
-            ->selectRaw('MONTH(created_at) as bulan, COUNT(*) as total')
-            ->groupBy('bulan')
-            ->pluck('total', 'bulan');
+        $validated = $request->validate([
+            'mode' => 'required|in:tahun,bulan,minggu',
+            'start_year' => 'required_if:mode,tahun|integer|min:2000|max:2100',
+            'end_year' => 'required_if:mode,tahun|integer|min:2000|max:2100',
+            'year' => 'required_if:mode,bulan,minggu|integer|min:2000|max:2100',
+            'month' => 'required_if:mode,minggu|integer|between:1,12',
+        ]);
 
-        $data = [];
-        for ($b = 1; $b <= 12; $b++) {
-            $data[] = ['bulan' => $b, 'total' => (int) ($perBulan[$b] ?? 0)];
+        $mode = $validated['mode'];
+
+        if (
+            $mode === 'tahun' &&
+            $validated['start_year'] > $validated['end_year']
+        ) {
+            return response()->json([
+                'message' => 'Tahun awal tidak boleh melebihi tahun akhir.'
+            ], 422);
         }
 
-        return response()->json(['success' => true, 'year' => $year, 'data' => $data]);
+        $query = Pengguna::where('role', 'pelanggan');
+
+        $grafik = [];
+
+        if ($mode === 'tahun') {
+            $data = (clone $query)
+                ->selectRaw(
+                    'YEAR(created_at) as tahun, COUNT(*) as total'
+                )
+                ->whereBetween('created_at', [
+                    $validated['start_year'] . '-01-01 00:00:00',
+                    $validated['end_year'] . '-12-31 23:59:59',
+                ])
+                ->groupByRaw('YEAR(created_at)')
+                ->get()
+                ->keyBy('tahun');
+
+            for (
+                $tahun = $validated['start_year'];
+                $tahun <= $validated['end_year'];
+                $tahun++
+            ) {
+                $grafik[] = [
+                    'tahun' => $tahun,
+                    'total_pelanggan' => (int) (
+                        $data->get($tahun)?->total ?? 0
+                    ),
+                ];
+            }
+
+        } elseif ($mode === 'bulan') {
+            $tahun = $validated['year'];
+
+            $data = (clone $query)
+                ->selectRaw(
+                    'MONTH(created_at) as bulan, COUNT(*) as total'
+                )
+                ->whereYear('created_at', $tahun)
+                ->groupByRaw('MONTH(created_at)')
+                ->get()
+                ->keyBy('bulan');
+
+            for ($bulan = 1; $bulan <= 12; $bulan++) {
+                $grafik[] = [
+                    'bulan' => $bulan,
+                    'total_pelanggan' => (int) (
+                        $data->get($bulan)?->total ?? 0
+                    ),
+                ];
+            }
+
+        } elseif ($mode === 'minggu') {
+            $tahun = $validated['year'];
+            $bulan = $validated['month'];
+
+            $data = (clone $query)
+                ->selectRaw("
+                    CASE
+                        WHEN DAY(created_at) BETWEEN 1 AND 7 THEN 1
+                        WHEN DAY(created_at) BETWEEN 8 AND 14 THEN 2
+                        WHEN DAY(created_at) BETWEEN 15 AND 21 THEN 3
+                        WHEN DAY(created_at) BETWEEN 22 AND 28 THEN 4
+                        ELSE 5
+                    END as minggu,
+                    COUNT(*) as total
+                ")
+                ->whereYear('created_at', $tahun)
+                ->whereMonth('created_at', $bulan)
+                ->groupByRaw("
+                    CASE
+                        WHEN DAY(created_at) BETWEEN 1 AND 7 THEN 1
+                        WHEN DAY(created_at) BETWEEN 8 AND 14 THEN 2
+                        WHEN DAY(created_at) BETWEEN 15 AND 21 THEN 3
+                        WHEN DAY(created_at) BETWEEN 22 AND 28 THEN 4
+                        ELSE 5
+                    END
+                ")
+                ->get()
+                ->keyBy('minggu');
+
+            for ($minggu = 1; $minggu <= 5; $minggu++) {
+                $grafik[] = [
+                    'minggu' => $minggu,
+                    'total_pelanggan' => (int) (
+                        $data->get($minggu)?->total ?? 0
+                    ),
+                ];
+            }
+        }
+
+        return response()->json([
+            'mode' => $mode,
+            'filter' => [
+                'start_year' => $validated['start_year'] ?? null,
+                'end_year' => $validated['end_year'] ?? null,
+                'year' => $validated['year'] ?? null,
+                'month' => $validated['month'] ?? null,
+            ],
+            'data' => $grafik,
+        ]);
     }
 
     public function pesananDiproses()
@@ -168,13 +312,13 @@ class DashboardController extends Controller
             ->select([
                 'id_pesanan',
                 'id_pengguna',
-                'tgl_pesanan',
+                'created_at',
                 'status_pesanan',
                 'total_harga',
                 'status_pembayaran',
             ])
             ->where('status_pesanan', 'Diproses')
-            ->orderByDesc('tgl_pesanan')
+            ->orderByDesc('created_at')
             ->orderByDesc('id_pesanan')
             ->paginate(10);
 
