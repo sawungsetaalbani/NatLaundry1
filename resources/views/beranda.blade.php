@@ -50,7 +50,7 @@
 
 {{-- REDEEM KODE PESANAN --}}
 <section class="max-w-6xl mx-auto px-6 mt-16 text-center">
-  <h2 class="text-xl font-semibold text-brand">Redeem Kode Pesanan</h2>
+  <h2 class="text-xl font-semibold text-brand"> Kode Tracking</h2>
   <p class="mt-1 text-xs text-brand">Masukkan kode dan pantau status cucian laundry anda dengan mudah!</p>
 
   <form id="form-redeem" class="mt-6 max-w-xl mx-auto bg-brand rounded-2xl p-5 flex items-center gap-3 shadow-md">

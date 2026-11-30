@@ -1,10 +1,11 @@
 @extends('layouts.auth')
-@section('title', 'Login - NAT Laundry')
+@section('title', 'Login Admin - NAT Laundry')
 
 @section('content')
 <div class="bg-white rounded-2xl shadow-lg p-8">
   <p class="text-sm text-slate-500">Selamat datang di</p>
   <h1 class="text-2xl font-semibold text-brand">NAT Laundry</h1>
+  <p class="mt-1 text-xs text-slate-500">Khusus Admin</p>
 
   <form id="form" onsubmit="return false" class="mt-6 space-y-4" novalidate>
     <div>
@@ -22,23 +23,28 @@
       Masuk
     </button>
   </form>
-
-  <p class="mt-5 text-sm text-center text-slate-500">
-    Belum punya akun? <a href="/register" class="text-brand font-medium hover:underline">Daftar sekarang</a>
-  </p>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-const tujuan = (u) => (u?.role === 'admin' ? '/admin' : '/pesanan');
+const hapusCookieAdmin = () => {
+  document.cookie = 'admin_token=; path=/; max-age=0; SameSite=Lax';
+};
 
 // Kalau dilempar balik dari /admin (sesi tidak valid), hapus sesi lama dan tampilkan form.
 // Ini mencegah redirect loop /login <-> /admin.
 if (new URLSearchParams(location.search).has('sesi')) {
   Auth.clear();
+  hapusCookieAdmin();
 } else if (Auth.isLoggedIn()) {
-  location.href = tujuan(Auth.getUser());
+  if (Auth.getUser()?.role === 'admin') {
+    location.href = '/admin';
+  } else {
+    // Sesi lama bukan admin: hapus supaya tidak nyangkut
+    Auth.clear();
+    hapusCookieAdmin();
+  }
 }
 
 document.getElementById('form').addEventListener('submit', async (e) => {
@@ -61,12 +67,18 @@ document.getElementById('form').addEventListener('submit', async (e) => {
   try {
     const res = await api('/auth/login', { method: 'POST', body: { username, password } });
     const { pengguna, token } = res.data;
-    Auth.setSession(token, pengguna);
-    // cookie untuk dicek server (middleware AdminOnly), hanya untuk admin
-    if (pengguna.role === 'admin') {
-      document.cookie = 'admin_token=' + encodeURIComponent(token) + '; path=/; max-age=604800; SameSite=Lax';
+
+    // Hanya admin yang boleh masuk
+    if (pengguna?.role !== 'admin') {
+      Auth.clear();
+      hapusCookieAdmin();
+      throw new Error('Akun ini tidak punya akses admin.');
     }
-    location.href = tujuan(pengguna);
+
+    Auth.setSession(token, pengguna);
+    // cookie untuk dicek server (middleware AdminOnly)
+    document.cookie = 'admin_token=' + encodeURIComponent(token) + '; path=/; max-age=604800; SameSite=Lax';
+    location.href = '/admin';
   } catch (ex) {
     err.textContent = ex.errors ? Object.values(ex.errors).flat().join(' ') : ex.message;
     err.classList.remove('hidden');
