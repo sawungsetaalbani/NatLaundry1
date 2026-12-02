@@ -55,12 +55,13 @@
 
   <form id="form-redeem" class="mt-6 max-w-xl mx-auto bg-brand rounded-2xl p-5 flex items-center gap-3 shadow-md">
     <input id="kode-pesanan" type="text" placeholder="Input kode pesanan disini" autocomplete="off"
-      class="flex-1 bg-white text-slate-700 text-xs rounded-lg px-4 py-2.5 outline-none placeholder:text-slate-400">
-    <button type="submit" class="flex items-center gap-2 bg-brand-soft text-brand text-xs font-medium px-5 py-2.5 rounded-lg hover:opacity-90">
+      class="flex-1 bg-white text-slate-700 text-xs rounded-lg px-4 py-2.5 outline-none placeholder:text-slate-400 uppercase">
+    <button id="btn-redeem" type="submit" class="flex items-center gap-2 bg-brand-soft text-brand text-xs font-medium px-5 py-2.5 rounded-lg hover:opacity-90 disabled:opacity-60">
       {!! $svg('<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M12 8v8"/>', 'w-4 h-4') !!}
-      Redeem
+      <span id="btn-redeem-text">Redeem</span>
     </button>
   </form>
+  <p id="redeem-error" class="hidden mt-3 text-xs text-red-600"></p>
 </section>
 
 <hr class="max-w-6xl mx-auto mt-14 border-t border-dashed border-slate-300">
@@ -141,13 +142,24 @@
     </div>
 
     <div class="space-y-4">
-      <iframe class="w-full h-44 rounded-xl border-0" loading="lazy" title="Peta NAT Laundry"
-        src="https://www.google.com/maps/place/NAT+laundryshop/@-7.9146412,112.6340265,17z/data=!3m1!4b1!4m6!3m5!1s0x2dd62baf44bd8fcd:0xa0e03f087d0ee5fe!8m2!3d-7.9146412!4d112.6340265!16s%2Fg%2F11t03qjs89?entry=ttu&g_ep=EgoyMDI2MTAyMC4wIKXMDSoASAFQAw%3D%3D"></iframe>
+      <iframe
+        class="w-full h-56 rounded-xl border-0 bg-white/10"
+        loading="lazy"
+        allowfullscreen
+        referrerpolicy="no-referrer-when-downgrade"
+        title="Peta NAT Laundry"
+        src="https://maps.google.com/maps?q=-7.9146412,112.6340265&z=17&output=embed"></iframe>
+
       <div class="bg-white text-slate-700 rounded-xl p-4 text-xs flex gap-3">
         <span class="text-brand">&#128205;</span>
         <div>
           <p class="font-semibold text-brand">Alamat</p>
-          <p class="mt-1">Gunung Ring, Tanjungrejo, Kec. Bringsatan, Kabupaten Malang, Jawa Timur 65313, Indonesia</p>
+          <p class="mt-1">Gemurung, Tanjungtirto, Kec. Singosari, Kabupaten Malang, Jawa Timur 65153, Indonesia</p>
+          <a href="https://www.google.com/maps/search/?api=1&query=-7.9146412,112.6340265"
+             target="_blank" rel="noopener"
+             class="inline-block mt-2 text-[11px] font-medium text-brand underline hover:text-brand-light">
+            Buka di Google Maps &rarr;
+          </a>
         </div>
       </div>
     </div>
@@ -158,18 +170,39 @@
 
 @push('scripts')
 <script>
-// Redeem kode pesanan -> simpan kode (menu Pesanan jadi muncul) -> arahkan ke halaman pesanan
-document.getElementById('form-redeem').addEventListener('submit', (e) => {
+// Redeem kode: cek ke server dulu -> kalau valid simpan kode + munculkan menu Pesanan -> redirect
+document.getElementById('form-redeem').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const kode = document.getElementById('kode-pesanan').value.trim();
-  if (!kode) { document.getElementById('kode-pesanan').focus(); return; }
+  const input = document.getElementById('kode-pesanan');
+  const btn   = document.getElementById('btn-redeem');
+  const txt   = document.getElementById('btn-redeem-text');
+  const err   = document.getElementById('redeem-error');
+  const kode  = input.value.trim().toUpperCase();
 
-  try { localStorage.setItem('kode_pesanan', kode); } catch (err) {}
+  err.classList.add('hidden');
+  if (!kode) { input.focus(); return; }
 
-  // tampilkan menu Pesanan langsung
-  document.querySelectorAll('[data-menu-pesanan]').forEach(el => el.style.display = '');
+  btn.disabled = true;
+  txt.textContent = 'Memeriksa...';
 
-  window.location.href = '/pesanan?kode=' + encodeURIComponent(kode);
+  try {
+    await api('/pesanan/kode/' + encodeURIComponent(kode));   // 404 kalau kode tidak ada
+
+    try { localStorage.setItem('kode_pesanan', kode); } catch (_) {}
+    document.querySelectorAll('[data-menu-pesanan]').forEach(el => el.style.display = '');
+
+    window.location.href = '/pesanan?kode=' + encodeURIComponent(kode);
+  } catch (ex) {
+    try { localStorage.removeItem('kode_pesanan'); } catch (_) {}
+    document.querySelectorAll('[data-menu-pesanan]').forEach(el => el.style.display = 'none');
+
+    err.textContent = ex.status === 404
+      ? 'Kode pesanan tidak ditemukan. Periksa kembali kodenya.'
+      : (ex.message || 'Terjadi kesalahan, coba lagi.');
+    err.classList.remove('hidden');
+    btn.disabled = false;
+    txt.textContent = 'Redeem';
+  }
 });
 
 // paket + durasi dari field API (sesuaikan kalau beda)

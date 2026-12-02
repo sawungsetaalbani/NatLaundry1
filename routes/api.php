@@ -14,7 +14,12 @@ use App\Http\Controllers\LaporanController;
 Route::get('/layanan', [LayananController::class, 'index']);
 Route::get('/layanan/{id}', [LayananController::class, 'show']);
 Route::get('/jenis-layanan', [JenisLayananController::class, 'index']);
-Route::post('/pesanan/lacak', [PesananController::class, 'lacak']);
+
+// cek pesanan & riwayat lewat kode (tanpa login)
+Route::get('/pesanan/kode/{kode}', [PesananController::class, 'byKode']);
+Route::get('/pesanan/kode/{kode}/export-pdf', [PesananController::class, 'exportPdfByKode']);
+Route::get('/pesanan/kode/{kode}/riwayat', [PesananController::class, 'riwayatByKode']);
+Route::get('/pesanan/kode/{kode}/riwayat/export-pdf', [PesananController::class, 'exportRiwayatPdfByKode']);
 
 //auth admin
 Route::prefix('auth')->group(function () {

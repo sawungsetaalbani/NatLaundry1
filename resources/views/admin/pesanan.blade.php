@@ -1,127 +1,132 @@
-@extends('layouts.admin')
-@section('title', 'Data Pesanan')
-
-@section('heading')
-  <h1 class="text-3xl text-brand"><span class="font-semibold">Data</span> <span class="font-light">Pesanan</span></h1>
-@endsection
+@extends('layouts.app')
+@section('title', 'Pesanan - NAT Laundry')
 
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <a href="/admin/pesanan/tambah" class="flex items-center gap-2 bg-brand text-white text-xs px-5 py-2.5 rounded-lg hover:bg-brand-dark">
-    <span class="text-base leading-none">+</span> Tambah Pesanan
-  </a>
-
-  <div class="flex items-center gap-3 border border-brand-light rounded-full px-5 py-2 w-full sm:w-96">
-    <svg class="w-4 h-4 text-brand-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>
-    <input id="cari" type="search" placeholder="Cari berdasarkan nama atau kode pesanan"
-      class="w-full text-xs text-brand placeholder-brand-light bg-transparent focus:outline-none">
+<section class="max-w-6xl mx-auto px-6 py-10">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-3xl text-brand">
+        <span class="font-semibold">Pesanan</span>
+        <span class="font-light" id="judul-kode"></span>
+      </h1>
+      <p id="tgl-sekarang" class="mt-1 text-xs text-slate-500"></p>
+    </div>
+    <div class="flex gap-3">
+      <button id="btn-pdf" class="bg-brand-light text-white text-xs px-5 py-2 rounded-lg hover:opacity-90">Export PDF</button>
+      <a id="btn-riwayat" href="/riwayat" class="bg-brand text-white text-xs px-5 py-2 rounded-lg hover:bg-brand-dark">Riwayat Pesanan</a>
+    </div>
   </div>
-</div>
 
-<div class="mt-5 rounded-t-2xl overflow-x-auto">
-  <table class="w-full min-w-[900px] text-xs text-brand">
-    <thead class="bg-[#4F8DB8] text-white">
-      <tr>
-        <th class="py-3 px-3 font-medium w-12">No.</th>
-        <th class="py-3 px-3 font-medium w-32">Aksi</th>
-        <th class="py-3 px-3 font-medium">Kode Pesanan</th>
-        <th class="py-3 px-3 font-medium">Pelanggan</th>
-        <th class="py-3 px-3 font-medium">Layanan</th>
-        <th class="py-3 px-3 font-medium">Berat / Jumlah</th>
-        <th class="py-3 px-3 font-medium">Total</th>
-      </tr>
-    </thead>
-    <tbody id="tbody" class="text-center"></tbody>
-  </table>
-</div>
+  <div id="daftar" class="mt-8 grid md:grid-cols-2 gap-6">
+    <p class="text-sm text-slate-400">Memuat pesanan...</p>
+  </div>
+</section>
 @endsection
 
 @push('scripts')
 <script>
-const $ = (id) => document.getElementById(id);
-let daftar = [];
+// ===== Tanpa login: pesanan dicari lewat kode (?kode=PSFKA09S) =====
+const KODE = (new URLSearchParams(location.search).get('kode') || '').trim().toUpperCase();
 
-const IKON_EDIT = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-const IKON_HAPUS = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
-const IKON_WA = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>';
+// Prefix API. Kalau helper api() di layout SUDAH menambah "/api", ganti jadi ''
+const BASE = '/api';
+const URL_PESANAN = (k) => `${BASE}/pesanan/kode/${encodeURIComponent(k)}`;
+const URL_PDF     = (k) => `${BASE}/pesanan/kode/${encodeURIComponent(k)}/export-pdf`;
 
-// Kode yang dipakai di seluruh halaman: kode tersimpan, atau turunan dari id bila kosong
-const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
+if (!KODE) location.replace('/');
 
-// Tautan WhatsApp ke pelanggan berisi ringkasan pesanan
-function linkWa(x) {
-  let no = String(x.pengguna?.no_telpon || '').replace(/\D/g, '');
-  if (!no) return null; // pelanggan tanpa nomor telepon
-  if (no.startsWith('0')) no = '62' + no.slice(1);
-  else if (!no.startsWith('62')) no = '62' + no;
-  const teks = `Halo ${x.pengguna?.nama_pengguna || ''}, pesanan laundry ${kodeDari(x)} di NAT Laundry berstatus ${x.status_pesanan}. ` +
-               `Total biaya ${rp(x.total_harga)}. Terima kasih.`;
-  return 'https://wa.me/' + no + '?text=' + encodeURIComponent(teks);
-}
+document.getElementById('judul-kode').textContent = '#' + KODE;
+document.getElementById('btn-riwayat').href = '/riwayat?kode=' + encodeURIComponent(KODE);
 
-function gambar() {
-  const kata = $('cari').value.trim().toLowerCase();
-  const hasil = daftar.filter(x =>
-    (x.pengguna?.nama_pengguna || '').toLowerCase().includes(kata) ||
-    kodeDari(x).toLowerCase().includes(kata));
+const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const pad = (n) => String(n).padStart(2, '0');
 
-  $('tbody').innerHTML = hasil.map((x, i) => {
-    const dts = x.detail_pesanan || [];
-    const warna = x.status_pesanan === 'Selesai' ? 'text-green-600' : 'text-[#E8913A]';
-    const wa = linkWa(x);
-    const tombolWa = wa
-      ? `<a href="${wa}" target="_blank" rel="noopener" title="Kirim WhatsApp" class="w-7 h-7 rounded-full bg-[#4CAF6A] text-white flex items-center justify-center hover:opacity-90">${IKON_WA}</a>`
-      : `<span title="Nomor telepon pelanggan belum ada" class="w-7 h-7 rounded-full bg-slate-300 text-white flex items-center justify-center cursor-not-allowed">${IKON_WA}</span>`;
-    return `
-    <tr class="border-b border-slate-100 align-middle">
-      <td class="py-3.5 px-3">${i + 1}.</td>
-      <td class="py-3.5 px-3">
-        <div class="flex items-center justify-center gap-2">
-          <a href="/admin/pesanan/${x.id_pesanan}/ubah" title="Ubah" class="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark">${IKON_EDIT}</a>
-          <button type="button" onclick="hapus(${x.id_pesanan})" title="Hapus" class="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark">${IKON_HAPUS}</button>
-          ${tombolWa}
-        </div>
-      </td>
-      <td class="py-3.5 px-3 font-medium">${esc(kodeDari(x))}</td>
-      <td class="py-3.5 px-3">
-        <div class="font-medium">${esc(x.pengguna?.nama_pengguna || '-')}</div>
-        <div class="text-[10px] text-brand-light">${tglGaris(x.tgl_pesanan)}</div>
-      </td>
-      <td class="py-3.5 px-3">
-        ${dts.map(d => `<div>${esc(d.layanan?.nama_layanan || '-')} - ${esc(d.layanan?.tipe || '')}</div>`).join('') || '<div class="text-slate-400">-</div>'}
-        <div class="text-[10px] font-semibold ${warna}">${esc(x.status_pesanan).toUpperCase()} / ${esc(x.status_pembayaran).toUpperCase()}</div>
-      </td>
-      <td class="py-3.5 px-3">
-        ${dts.map(d => `<div>${angka(d.kuantitas)} ${esc(d.layanan?.satuan || '')}</div>`).join('') || '-'}
-      </td>
-      <td class="py-3.5 px-3 whitespace-nowrap">${rp(x.total_harga)}</td>
-    </tr>`;
-  }).join('') || rowsKosong(7, 'Belum ada pesanan.');
-}
+(() => {
+  const d = new Date();
+  document.getElementById('tgl-sekarang').textContent =
+    `${d.getDate()} ${NAMA_BULAN[d.getMonth()]} ${d.getFullYear()}  ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+})();
 
-async function muat() {
+// 2026-09-10 11:54:00 -> 10/09/2026 11.54
+const tglF = (s) => {
+  if (!s) return '-';
+  const [t, j] = String(s).replace('T', ' ').split(' ');
+  const tgl = t.slice(0, 10).split('-').reverse().join('/');
+  return j ? `${tgl} ${j.slice(0, 5).replace(':', '.')}` : tgl;
+};
+
+// relasi dari API bernama "pengguna" (kolom nama_pengguna)
+const namaPelanggan = (x) => x.pengguna?.nama_pengguna || x.pengguna?.nama || '';
+
+const labelBayar = (s) => {
+  const t = String(s || '');
+  const lunas = /lunas/i.test(t) && !/belum/i.test(t);
+  return `<span class="text-[11px] font-semibold ${lunas ? 'text-green-300' : 'text-red-300'}">${esc(t.toUpperCase())}</span>`;
+};
+
+// teks kanan header: "CUCI KILOAN"
+const labelJenis = (x) => {
+  const d = (x.detail_pesanan || [])[0]?.layanan;
+  const jenis = d?.jenis_layanan?.nama_jenis || '';
+  const paket = x.paket || '';
+  return [jenis, paket].filter(Boolean).join(' - ').toUpperCase();
+};
+
+const baris = (d) => {
+  const satuan = d.layanan?.satuan || '';
+  const kg = /kg/i.test(satuan);
+  return `
+    <div class="grid grid-cols-[70px_1fr] gap-y-1 text-[11px]">
+      <span class="text-white/70">Layanan</span>
+      <span class="font-semibold">${esc(d.layanan?.nama_layanan || '-')}</span>
+      <span class="text-white/70">${kg ? 'Berat' : 'Jumlah'}</span>
+      <span class="font-semibold">${esc(d.kuantitas)} ${esc(satuan)}</span>
+    </div>`;
+};
+
+const kartu = (x) => `
+  <div class="bg-brand text-white rounded-xl px-5 py-4 shadow">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="text-sm font-semibold">${esc(namaPelanggan(x))}</p>
+        <p class="text-[11px] text-white/80">Pemesanan : ${tglF(x.tgl_pesanan || x.created_at)}</p>
+      </div>
+      <span class="text-[10px] bg-white text-brand font-medium px-3 py-0.5 rounded-full">${esc(String(x.status_pesanan).toUpperCase())}</span>
+    </div>
+
+    <div class="mt-2 flex items-center justify-between">
+      ${labelBayar(x.status_pembayaran)}
+      <span class="text-[11px] font-semibold">${esc(labelJenis(x))}</span>
+    </div>
+    <div class="mt-1 border-t border-white/30"></div>
+
+    <div class="mt-3 space-y-3">
+      ${(x.detail_pesanan || []).map(baris).join('') || '<p class="text-xs text-white/70">Belum ada rincian layanan.</p>'}
+    </div>
+
+    <div class="mt-4 flex items-center justify-between text-[11px]">
+      <span class="text-white/70">Total Harga</span>
+      <span class="font-semibold">${rupiah(x.total_harga)}</span>
+    </div>
+  </div>`;
+
+document.getElementById('btn-pdf').onclick = async () => {
+  try { await downloadFile(URL_PDF(KODE), `pesanan-${KODE}.pdf`); }
+  catch (e) { alert(e.message); }
+};
+
+(async () => {
+  const box = document.getElementById('daftar');
   try {
-    const res = await api('/admin/pesanan');
-    daftar = (res.data || []).sort((a, b) => b.id_pesanan - a.id_pesanan); // terbaru di atas
-    gambar();
-  } catch (e) { $('tbody').innerHTML = rowsKosong(7, esc(e.message)); }
-}
-
-async function hapus(id) {
-  const x = daftar.find(d => d.id_pesanan === id);
-  if (!x) return;
-  if (!confirm('Hapus pesanan ' + kodeDari(x) + '?')) return;
-  try {
-    // Hapus rincian layanannya dulu, baru pesanannya
-    for (const d of (x.detail_pesanan || [])) {
-      await api('/admin/detail-pesanan/' + idDetail(d), { method: 'DELETE' });
-    }
-    await api('/admin/pesanan/' + id, { method: 'DELETE' });
-  } catch (e) { alert(e.message); }
-  muat();
-}
-
-$('cari').addEventListener('input', gambar);
-muat();
+    const res = await api(URL_PESANAN(KODE));
+    const data = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+    box.innerHTML = data.map(kartu).join('') ||
+      '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>';
+  } catch (e) {
+    box.innerHTML = e.status === 404
+      ? '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>'
+      : `<p class="text-sm text-red-500">${esc(e.message)}</p>`;
+  }
+})();
 </script>
 @endpush

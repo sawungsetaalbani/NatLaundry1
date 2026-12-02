@@ -1,90 +1,208 @@
 @extends('layouts.auth')
+
 @section('title', 'Login Admin - NAT Laundry')
 
 @section('content')
-<div class="bg-white rounded-2xl shadow-lg p-8">
-  <p class="text-sm text-slate-500">Selamat datang di</p>
-  <h1 class="text-2xl font-semibold text-brand">NAT Laundry</h1>
-  <p class="mt-1 text-xs text-slate-500">Khusus Admin</p>
+<div class="wrapper">
+    <div class="header">
+        <div>
+            <small>Selamat datang,</small>
+            <h1>Silahkan Login</h1>
+        </div>
+        <span class="brand">NAT Laundry</span>
+    </div>
 
-  <form id="form" onsubmit="return false" class="mt-6 space-y-4" novalidate>
-    <div>
-      <label for="username" class="text-sm font-medium">Username</label>
-      <input id="username" name="username" autocomplete="username" required
-        class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light">
+    <form id="form" class="card login" novalidate>
+        <div class="group">
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Masukkan username anda disini"
+                autocomplete="username"
+                required
+            >
+        </div>
+
+        <div class="group">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Masukkan password anda"
+                    autocomplete="current-password"
+                    required
+                >
+                <span class="toggle" id="togglePassword">
+                    <i data-lucide="eye"></i>
+                </span>
+            </div>
+        </div>
+
+        <button type="submit" id="btn" class="btn">
+            Login
+        </button>
+
+        <p class="foot">Khusus Admin NAT Laundry</p>
+    </form>
+</div>
+
+{{-- POPUP --}}
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-box" class="modal-box">
+        <div id="modal-icon" class="modal-icon"></div>
+        <h2 id="modal-title" class="modal-title"></h2>
+        <p id="modal-text" class="modal-text"></p>
+
+        <div id="modal-bar" class="modal-bar"><span></span></div>
+
+        <button type="button" id="modal-btn" class="btn modal-btn"></button>
     </div>
-    <div>
-      <label for="password" class="text-sm font-medium">Password</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required
-        class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-light">
-    </div>
-    <p id="error" class="hidden text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2" role="alert"></p>
-    <button id="btn" class="w-full bg-brand text-white text-sm py-2.5 rounded-lg hover:bg-brand-dark disabled:opacity-60">
-      Masuk
-    </button>
-  </form>
 </div>
 @endsection
 
 @push('scripts')
 <script>
 const hapusCookieAdmin = () => {
-  document.cookie = 'admin_token=; path=/; max-age=0; SameSite=Lax';
+    document.cookie = 'admin_token=; path=/; max-age=0; SameSite=Lax';
 };
 
-// Kalau dilempar balik dari /admin (sesi tidak valid), hapus sesi lama dan tampilkan form.
-// Ini mencegah redirect loop /login <-> /admin.
+// Pengecekan sesi login
 if (new URLSearchParams(location.search).has('sesi')) {
-  Auth.clear();
-  hapusCookieAdmin();
-} else if (Auth.isLoggedIn()) {
-  if (Auth.getUser()?.role === 'admin') {
-    location.href = '/admin';
-  } else {
-    // Sesi lama bukan admin: hapus supaya tidak nyangkut
     Auth.clear();
     hapusCookieAdmin();
-  }
+} else if (Auth.isLoggedIn()) {
+    if (Auth.getUser()?.role === 'admin') {
+        location.href = '/admin';
+    } else {
+        Auth.clear();
+        hapusCookieAdmin();
+    }
 }
 
+// ===== Popup =====
+const modal     = document.getElementById('modal');
+const modalBox  = document.getElementById('modal-box');
+const modalIcon = document.getElementById('modal-icon');
+const modalTtl  = document.getElementById('modal-title');
+const modalTxt  = document.getElementById('modal-text');
+const modalBar  = document.getElementById('modal-bar');
+const modalBtn  = document.getElementById('modal-btn');
+
+const IKON = {
+    success: '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>',
+    error:   '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    warning: '<svg viewBox="0 0 24 24"><path d="M12 6v8m0 4h.01"/></svg>',
+};
+
+let kunci = false; // popup sukses tidak boleh ditutup
+
+function tampilPopup(tipe, judul, teks, { tombol = '', bar = false } = {}) {
+    modalIcon.className = 'modal-icon ' + tipe;
+    modalIcon.innerHTML = IKON[tipe];
+    modalTtl.textContent = judul;
+    modalTxt.textContent = teks;
+
+    modalBar.classList.toggle('show', bar);
+
+    modalBtn.className = 'btn modal-btn ' + tipe + (tombol ? ' show' : '');
+    modalBtn.textContent = tombol;
+
+    modalBox.classList.remove('pop', 'shake');
+    void modalBox.offsetWidth; // restart animasi
+    modalBox.classList.add(tipe === 'success' ? 'pop' : 'shake');
+
+    modal.classList.add('show');
+    if (tombol) modalBtn.focus();
+}
+
+function tutupPopup() {
+    modal.classList.remove('show');
+}
+
+modalBtn.addEventListener('click', () => {
+    tutupPopup();
+    document.getElementById('password').focus();
+});
+modal.addEventListener('click', (e) => { if (e.target === modal && !kunci) tutupPopup(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !kunci) tutupPopup(); });
+
+// ===== Proses login =====
 document.getElementById('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('btn');
-  const err = document.getElementById('error');
-  err.classList.add('hidden');
+    e.preventDefault();
 
-  const username = document.getElementById('username').value.trim();
-  const password = document.getElementById('password').value;
-  if (!username || !password) {
-    err.textContent = 'Username dan password wajib diisi.';
-    err.classList.remove('hidden');
-    return;
-  }
+    const btn = document.getElementById('btn');
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
 
-  btn.disabled = true;
-  btn.textContent = 'Memproses...';
-
-  try {
-    const res = await api('/auth/login', { method: 'POST', body: { username, password } });
-    const { pengguna, token } = res.data;
-
-    // Hanya admin yang boleh masuk
-    if (pengguna?.role !== 'admin') {
-      Auth.clear();
-      hapusCookieAdmin();
-      throw new Error('Akun ini tidak punya akses admin.');
+    if (!username || !password) {
+        tampilPopup('warning', 'Data Belum Lengkap', 'Username dan password wajib diisi.', { tombol: 'Oke' });
+        return;
     }
 
-    Auth.setSession(token, pengguna);
-    // cookie untuk dicek server (middleware AdminOnly)
-    document.cookie = 'admin_token=' + encodeURIComponent(token) + '; path=/; max-age=604800; SameSite=Lax';
-    location.href = '/admin';
-  } catch (ex) {
-    err.textContent = ex.errors ? Object.values(ex.errors).flat().join(' ') : ex.message;
-    err.classList.remove('hidden');
-    btn.disabled = false;
-    btn.textContent = 'Masuk';
-  }
+    btn.disabled = true;
+    btn.textContent = 'Memproses...';
+
+    try {
+        const res = await api('/auth/login', {
+            method: 'POST',
+            body: { username, password }
+        });
+
+        const { pengguna, token } = res.data;
+
+        // Hanya admin yang boleh masuk
+        if (pengguna?.role !== 'admin') {
+            Auth.clear();
+            hapusCookieAdmin();
+            throw new Error('Akun ini tidak punya akses admin.');
+        }
+
+        // Simpan sesi admin
+        Auth.setSession(token, pengguna);
+
+        // Cookie untuk middleware AdminOnly
+        document.cookie = 'admin_token=' + encodeURIComponent(token) +
+            '; path=/; max-age=604800; SameSite=Lax';
+
+        kunci = true;
+        tampilPopup(
+            'success',
+            'Login Berhasil!',
+            'Selamat datang, ' + (pengguna.nama_pengguna || pengguna.username || 'Admin') + '. Mengalihkan ke dashboard...',
+            { bar: true }
+        );
+        setTimeout(() => { location.href = '/admin'; }, 1600);
+
+    } catch (ex) {
+        const pesan = ex.errors
+            ? Object.values(ex.errors).flat().join(' ')
+            : (ex.message || 'Username atau password salah.');
+
+        tampilPopup('error', 'Login Gagal', pesan, { tombol: 'Coba Lagi' });
+
+        document.getElementById('password').value = '';
+        btn.disabled = false;
+        btn.textContent = 'Login';
+    }
 });
+
+// Tampilkan / sembunyikan password
+document.getElementById('togglePassword').addEventListener('click', () => {
+    const password = document.getElementById('password');
+    const tampil = password.type === 'password';
+
+    password.type = tampil ? 'text' : 'password';
+    // buat ulang <i>, karena lucide mengubah <i> lama menjadi <svg>
+    document.getElementById('togglePassword').innerHTML =
+        '<i data-lucide="' + (tampil ? 'eye-off' : 'eye') + '"></i>';
+
+    lucide.createIcons();
+});
+
+lucide.createIcons();
 </script>
 @endpush

@@ -26,13 +26,20 @@
 @push('scripts')
 <script>
 // ===== Tanpa login: pesanan dicari lewat kode (?kode=PSFKA09S) =====
-const KODE = (new URLSearchParams(location.search).get('kode') || '').trim().toUpperCase();
+// Kalau tidak ada di URL, ambil dari sesi (hasil redeem)
+let KODE = (new URLSearchParams(location.search).get('kode') || '').trim().toUpperCase();
+if (!KODE) {
+  try { KODE = (sessionStorage.getItem('kode_pesanan') || '').trim().toUpperCase(); } catch (_) {}
+}
 
-// endpoint API publik (sesuaikan dengan route backend-mu)
-const URL_PESANAN = (k) => `/pesanan/kode/${encodeURIComponent(k)}`;
-const URL_PDF     = (k) => `/pesanan/kode/${encodeURIComponent(k)}/export-pdf`;
+// helper api() sudah menambah "/api" sendiri, jadi BASE dikosongkan.
+// Kalau request ternyata ke /pesanan/kode/... (tanpa /api) dan 404, ganti jadi '/api'.
+const BASE = '';
+const URL_PESANAN = (k) => `${BASE}/pesanan/kode/${encodeURIComponent(k)}`;
+const URL_PDF     = (k) => `${BASE}/pesanan/kode/${encodeURIComponent(k)}/export-pdf`;
 
-if (!KODE) location.replace('/');   // tidak ada kode -> balik ke beranda (form Redeem)
+// tidak ada kode -> balik ke beranda (form Redeem)
+if (!KODE) location.replace('/');
 
 document.getElementById('judul-kode').textContent = '#' + KODE;
 document.getElementById('btn-riwayat').href = '/riwayat?kode=' + encodeURIComponent(KODE);
@@ -55,7 +62,8 @@ const tglF = (s) => {
   return j ? `${tgl} ${j.slice(0, 5).replace(':', '.')}` : tgl;
 };
 
-const namaPelanggan = (x) => x.pelanggan?.nama || x.nama_pelanggan || '';
+// relasi dari API bernama "pengguna" (kolom nama_pengguna)
+const namaPelanggan = (x) => x.pengguna?.nama_pengguna || x.pengguna?.nama || '';
 
 const labelBayar = (s) => {
   const t = String(s || '');
@@ -63,11 +71,11 @@ const labelBayar = (s) => {
   return `<span class="text-[11px] font-semibold ${lunas ? 'text-green-300' : 'text-red-300'}">${esc(t.toUpperCase())}</span>`;
 };
 
-// teks kanan header: "CUCI KILOAN - REGULAR 3X24 JAM" (sesuaikan field API-mu)
+// teks kanan header: "CUCI KILOAN"
 const labelJenis = (x) => {
   const d = (x.detail_pesanan || [])[0]?.layanan;
-  const jenis = d?.jenis_layanan?.nama_jenis || d?.jenis?.nama_jenis || '';
-  const paket = x.paket || x.paket_layanan?.nama_paket || '';
+  const jenis = d?.jenis_layanan?.nama_jenis || '';
+  const paket = x.paket || '';
   return [jenis, paket].filter(Boolean).join(' - ').toUpperCase();
 };
 
@@ -114,18 +122,36 @@ document.getElementById('btn-pdf').onclick = async () => {
   catch (e) { alert(e.message); }
 };
 
+// tampil/sembunyikan menu Pesanan di navbar
+const tampilMenu = (ya) => {
+  document.querySelectorAll('[data-menu-pesanan]').forEach(el => {
+    el.style.display = ya ? '' : 'none';
+    if (ya) el.href = '/pesanan?kode=' + encodeURIComponent(KODE);
+  });
+};
+
 (async () => {
   const box = document.getElementById('daftar');
   try {
     const res = await api(URL_PESANAN(KODE));
     // dukung respon berupa 1 objek atau array
     const data = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+
+    // kode valid -> simpan di sesi + pastikan menu Pesanan tampil (misal buka lewat link langsung)
+    try { sessionStorage.setItem('kode_pesanan', KODE); } catch (_) {}
+    tampilMenu(true);
+
     box.innerHTML = data.map(kartu).join('') ||
       '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>';
   } catch (e) {
-    box.innerHTML = e.status === 404
-      ? '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>'
-      : `<p class="text-sm text-red-500">${esc(e.message)}</p>`;
+    if (e.status === 404) {
+      // kode tidak valid -> hapus dari sesi dan sembunyikan menu Pesanan
+      try { sessionStorage.removeItem('kode_pesanan'); } catch (_) {}
+      tampilMenu(false);
+      box.innerHTML = '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>';
+    } else {
+      box.innerHTML = `<p class="text-sm text-red-500">${esc(e.message)}</p>`;
+    }
   }
 })();
 </script>

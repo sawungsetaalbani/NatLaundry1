@@ -19,11 +19,11 @@
 <body class="font-sans text-slate-700 bg-white min-h-screen flex flex-col overflow-x-hidden">
 
   @php
+    // Pesanan selalu tersembunyi dulu, baru ditampilkan JS kalau sudah redeem
     $menuPublik = [
       ['/', 'Beranda', request()->is('/')],
       ['/layanan', 'Layanan', request()->is('layanan')],
       ['/pesanan', 'Pesanan', request()->is('pesanan')],
-      
     ];
   @endphp
 
@@ -32,7 +32,7 @@
     <nav class="max-w-6xl mx-auto h-12 px-4 sm:px-6 flex items-center justify-between gap-3 border border-slate-200 rounded-full shadow-sm bg-white">
       <a href="/" class="font-bold text-brand text-sm whitespace-nowrap">NAT Laundry</a>
 
-      {{-- Laptop/tablet: menu biasa --}}
+      {{-- Laptop/tablet --}}
       <div class="hidden md:flex items-center gap-6">
         @foreach ($menuPublik as [$url, $nama, $aktif])
           <a href="{{ $url }}"
@@ -48,11 +48,10 @@
         <svg id="ikon-tutup" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
 
-      {{-- dipertahankan tersembunyi supaya api.js tidak error kalau mencari elemen ini --}}
       <div id="nav-auth" class="hidden"></div>
     </nav>
 
-    {{-- HP: menu turun di bawah navbar --}}
+    {{-- HP: menu turun --}}
     <div id="menu-hp" class="hidden md:hidden absolute left-3 right-3 sm:left-6 sm:right-6 top-full mt-2">
       <div class="max-w-6xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden">
         @foreach ($menuPublik as [$url, $nama, $aktif])
@@ -90,10 +89,15 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') atur(false); });
       window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => { if (e.matches) atur(false); });
 
-      // tampilkan menu Pesanan kalau sudah pernah redeem kode
+      // Menu Pesanan hanya tampil kalau kode sudah di-redeem di sesi ini
       try {
-        if (localStorage.getItem('kode_pesanan')) {
-          document.querySelectorAll('[data-menu-pesanan]').forEach(el => el.style.display = '');
+        localStorage.removeItem('kode_pesanan'); // bersihkan sisa versi lama
+        const kode = sessionStorage.getItem('kode_pesanan');
+        if (kode) {
+          document.querySelectorAll('[data-menu-pesanan]').forEach(el => {
+            el.style.display = '';
+            el.href = '/pesanan?kode=' + encodeURIComponent(kode);
+          });
         }
       } catch (e) {}
     })();
