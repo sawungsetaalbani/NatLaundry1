@@ -5,9 +5,14 @@
 @section('content')
 <div class="wrapper">
     <div class="header">
-        <div>
-            <small>Selamat datang,</small>
-            <h1>Silahkan Login</h1>
+        <div class="header-left">
+            <a href="{{ url('/') }}" class="back" aria-label="Kembali">
+                <i data-lucide="chevron-left"></i>
+            </a>
+            <div>
+                <small>Selamat datang,</small>
+                <h1>Silahkan Login</h1>
+            </div>
         </div>
         <span class="brand">NAT Laundry</span>
     </div>

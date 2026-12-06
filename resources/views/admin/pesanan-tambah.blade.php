@@ -1,133 +1,133 @@
-@extends('layouts.admin')
+@extends('layouts.adminn')
 @section('title', 'Tambah Pesanan')
 
-@php
-  $in = 'w-full bg-[#EDF0F5] text-[#2F5B8C] placeholder-[#4F8DB8] rounded-lg px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-light';
-  $chev = '<svg class="w-3 h-3 absolute right-3 top-1/2 -translate-y-1/2 text-brand-light pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-@endphp
-
 @section('heading')
-  <h1 class="text-3xl text-brand"><span class="font-semibold">Tambah</span> <span class="font-light">Pesanan</span></h1>
+  <b>Tambah</b> Pesanan
 @endsection
 
+@push('styles')
+<style>
+  .hidden { display: none !important; }
+  .kode-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 12px; }
+  .kode-line .lbl { font-weight: 600; color: #94a3b8; }
+  .kode-line #kode { font-size: 15px; font-weight: 700; letter-spacing: .15em; color: #2F5B8C; user-select: all; }
+  .kode-line button { font: inherit; font-size: 11px; color: #2F5B8C; background: transparent; border: 1px solid #4F8DB8; border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+  .kode-line button:hover { background: #EDF0F5; }
+  .blok-diskon { margin: 18px 0 4px; }
+  .blok-diskon .baris { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .blok-diskon label.cek { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .blok-diskon input[type=checkbox] { margin-top: 3px; width: 16px; height: 16px; accent-color: #2F5B8C; }
+  .blok-diskon .judul { display: block; font-size: 12px; font-weight: 600; font-style: italic; color: #2F5B8C; }
+  .blok-diskon .ket { display: block; font-size: 11px; font-style: italic; color: #4F8DB8; }
+  .blok-diskon .input-unit { width: 190px; }
+  .blok-diskon .input-unit input:disabled { opacity: .6; }
+  .summary .diskon-info { display: block; font-size: 11px; color: #4F8DB8; }
+  .alert-error { margin-top: 14px; font-size: 13px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
+</style>
+@endpush
+
 @section('content')
-<a href="/admin/pesanan" title="Kembali"
-   class="w-7 h-7 rounded-full border border-brand-light text-brand flex items-center justify-center hover:bg-brand-soft">
-  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+<a href="/admin/pesanan" class="kembali" aria-label="Kembali">
+  <i data-lucide="chevron-left"></i>
 </a>
 
-<form id="form" onsubmit="return false" novalidate class="mt-4 max-w-4xl">
-  <div class="border border-brand-light/50 rounded-2xl p-6 md:p-8">
+<form id="form" class="card form-card" onsubmit="return false" novalidate>
 
-    {{-- Kode redeem (otomatis) + status --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 text-[11px]">
-      <div class="flex items-center gap-3">
-        <span class="font-semibold text-slate-400">KODE PESANAN</span>
-        <span id="kode" class="text-sm font-bold tracking-widest text-brand select-all">-</span>
-        <button type="button" id="btn-salin" title="Salin kode"
-          class="text-[10px] border border-brand-light text-brand px-3 py-1 rounded-md hover:bg-brand-soft">Salin</button>
-      </div>
-      <div>
-        <span class="font-semibold text-slate-400">STATUS PESANAN</span>
-        <span class="ml-3 font-bold text-[#E8913A]">DIPROSES</span>
-      </div>
+  {{-- Kode redeem (otomatis) --}}
+  <div class="kode-line">
+    <span class="lbl">KODE PESANAN</span>
+    <span id="kode">-</span>
+    <button type="button" id="btn-salin" title="Salin kode">Salin</button>
+  </div>
+
+  <div class="status-line">STATUS PESANAN <b>DIPROSES</b></div>
+
+  <div class="fgrid">
+    <div>
+      <label for="pelanggan">Nama Pelanggan</label>
+      <select id="pelanggan" name="pelanggan" class="fld">
+        <option value="" disabled selected>Pilih nama pelanggan</option>
+      </select>
     </div>
-
-    <div class="mt-4 grid md:grid-cols-2 gap-x-10 gap-y-5">
-      <div>
-        <label for="pelanggan" class="block text-xs font-semibold text-brand mb-2">Nama Pelanggan</label>
-        <div class="relative">
-          <select id="pelanggan" class="{{ $in }} appearance-none pr-9"><option value="" disabled selected>Pilih nama pelanggan</option></select>
-          {!! $chev !!}
-        </div>
-      </div>
-
-      <div>
-        <label for="bayar" class="block text-xs font-semibold text-brand mb-2">Status Pembayaran</label>
-        <div class="relative">
-          <select id="bayar" class="{{ $in }} appearance-none pr-9">
-            <option value="" disabled selected>Pilih status pembayaran</option>
-            <option value="Belum Lunas">Belum Lunas</option>
-            <option value="Lunas">Lunas</option>
-          </select>
-          {!! $chev !!}
-        </div>
-      </div>
-
-      <div>
-        <label for="layanan" class="block text-xs font-semibold text-brand mb-2">Layanan</label>
-        <div class="relative">
-          <select id="layanan" class="{{ $in }} appearance-none pr-9"><option value="" disabled selected>Pilih layanan laundry</option></select>
-          {!! $chev !!}
-        </div>
-      </div>
-
-      <div class="grid grid-cols-[1fr_8rem] gap-4">
-        <div>
-          <label for="berat" class="block text-xs font-semibold text-brand mb-2">Berat Laundry</label>
-          <div class="flex items-center bg-[#EDF0F5] rounded-lg focus-within:ring-2 focus-within:ring-brand-light">
-            <input id="berat" type="number" min="0" step="any" placeholder="Masukkan berat"
-              class="w-full bg-transparent text-[#2F5B8C] placeholder-[#4F8DB8] px-4 py-2.5 text-xs focus:outline-none">
-            <span id="satuan" class="px-3 text-xs font-semibold text-brand border-l border-slate-300">kg</span>
-          </div>
-        </div>
-        <div>
-          <p class="block text-xs font-semibold text-brand mb-2">Harga Satuan</p>
-          <p id="harga-satuan" class="text-xs font-semibold text-brand pt-2.5">Rp. -</p>
-        </div>
-      </div>
+    <div>
+      <label for="bayar">Status Pembayaran</label>
+      <select id="bayar" name="bayar" class="fld">
+        <option value="" disabled selected>Pilih status pembayaran</option>
+        <option value="Belum Lunas">Belum Lunas</option>
+        <option value="Lunas">Lunas</option>
+      </select>
     </div>
-
-    {{-- Diskon loyalitas: hanya muncul jika pelanggan sudah mencapai kelipatan 10 pesanan --}}
-    <div id="blok-diskon" class="hidden mt-5">
-      <div class="flex flex-wrap items-center gap-4">
-        <label class="flex items-start gap-3 cursor-pointer">
-          <input id="pakai-diskon" type="checkbox" class="mt-1 w-4 h-4 rounded border-brand-light accent-[#2F5B8C]">
-          <span>
-            <span class="block text-xs font-semibold italic text-brand"><span id="info-pesanan">10 Pesanan Tercapai</span> &#127881;</span>
-            <span class="block text-[11px] italic text-brand-light">Terapkan diskon pesanan laundry</span>
-          </span>
-        </label>
-        <div class="flex items-center bg-[#EDF0F5] rounded-lg w-44 focus-within:ring-2 focus-within:ring-brand-light">
-          <input id="persen" type="number" min="0" max="100" step="any" placeholder="Besar diskon" disabled
-            class="w-full bg-transparent text-[#2F5B8C] placeholder-[#4F8DB8] px-4 py-2.5 text-xs focus:outline-none disabled:opacity-60">
-          <span class="px-3 text-xs font-semibold text-brand">%</span>
+    <div>
+      <label for="layanan">Layanan</label>
+      <select id="layanan" name="layanan" class="fld">
+        <option value="" disabled selected>Pilih layanan laundry</option>
+      </select>
+    </div>
+    <div class="weight-row">
+      <div>
+        <label for="berat">Kuantitas Laundry</label>
+        <div class="input-unit">
+          <input type="number" id="berat" name="berat" step="any" min="0" placeholder="Masukkan kuantitas">
+          <span id="satuan">kg</span>
         </div>
       </div>
-    </div>
-
-    <button type="button" id="btn-tambah" class="mt-5 bg-brand text-white text-xs px-5 py-2.5 rounded-lg hover:bg-brand-dark">
-      Simpan Layanan
-    </button>
-
-    <h3 class="mt-8 text-xs font-semibold text-brand">LIST PESANAN LAUNDRY</h3>
-    <div class="mt-3 rounded-t-xl overflow-x-auto">
-      <table class="w-full min-w-[620px] text-xs text-brand">
-        <thead class="bg-[#4F8DB8] text-white">
-          <tr>
-            <th class="py-2.5 px-3 font-medium w-10">No.</th>
-            <th class="py-2.5 px-3 font-medium">Layanan</th>
-            <th class="py-2.5 px-3 font-medium">Berat / Jumlah</th>
-            <th class="py-2.5 px-3 font-medium">Harga</th>
-            <th class="py-2.5 px-3 font-medium">Subtotal</th>
-            <th class="py-2.5 px-3 font-medium w-14">Aksi</th>
-          </tr>
-        </thead>
-        <tbody id="tbody" class="text-center"></tbody>
-      </table>
-    </div>
-
-    <div class="mt-5 pt-4 border-t border-brand-light/30 flex items-end justify-between gap-4">
-      <div>
-        <p class="text-[11px] font-semibold text-brand">TOTAL BIAYA LAUNDRY</p>
-        <p id="info-diskon" class="hidden text-[11px] text-brand-light"></p>
-        <p id="total" class="text-sm font-bold text-brand">Rp. 0</p>
+      <div class="price-box">
+        <small>Harga Satuan</small>
+        <b id="harga-satuan">Rp. -</b>
       </div>
-      <button type="submit" id="btn" class="bg-brand text-white text-xs px-6 py-2.5 rounded-lg hover:bg-brand-dark disabled:opacity-60">Simpan Data</button>
     </div>
   </div>
 
-  <p id="error" class="hidden mt-4 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2" role="alert"></p>
+  {{-- Diskon loyalitas: hanya muncul jika pelanggan sudah mencapai kelipatan 10 pesanan --}}
+  <div id="blok-diskon" class="blok-diskon hidden">
+    <div class="baris">
+      <label class="cek">
+        <input id="pakai-diskon" type="checkbox">
+        <span>
+          <span class="judul"><span id="info-pesanan">10 Pesanan Tercapai</span> &#127881;</span>
+          <span class="ket">Terapkan diskon pesanan laundry</span>
+        </span>
+      </label>
+      <div class="input-unit">
+        <input id="persen" type="number" min="0" max="100" step="any" placeholder="Besar diskon" disabled>
+        <span>%</span>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="btn-tambah" class="btn lg save-service">
+    <i data-lucide="plus"></i>Simpan Layanan
+  </button>
+
+  <div class="section-title">LIST PESANAN LAUNDRY</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="c">No.</th>
+          <th>Layanan</th>
+          <th class="c">Berat / Jumlah</th>
+          <th class="c">Harga</th>
+          <th class="c">Subtotal</th>
+          <th class="c">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="summary">
+    <div class="t">
+      <small>TOTAL BIAYA LAUNDRY</small>
+      <small id="info-diskon" class="diskon-info hidden"></small>
+      <b id="total">Rp. 0</b>
+    </div>
+    <div class="btns">
+      <button type="submit" id="btn" class="btn lg">Simpan Data</button>
+    </div>
+  </div>
+
+  <p id="error" class="alert-error hidden" role="alert"></p>
 </form>
 @endsection
 
@@ -170,9 +170,16 @@ $('btn-salin').addEventListener('click', async () => {
   setTimeout(() => { $('btn-salin').textContent = 'Salin'; }, 1500);
 });
 
-const IKON_HAPUS = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const cari = (id) => layananList.find(l => String(l.id_layanan) === String(id));
 const daftarDari = (r) => Array.isArray(r) ? r : (r && r.data) || [];
+
+// Label layanan: "Jenis (Tipe) - Nama Layanan", contoh: Cuci Kiloan (Regular 3x24 jam) - Setrika
+const labelLayanan = (l) => {
+  const jenis  = l.jenis_layanan?.nama_jenis || jenisMap[l.id_jenis] || '';
+  const tipe   = String(l.tipe || '').trim();
+  const kepala = [jenis, tipe && `(${tipe})`].filter(Boolean).join(' ');
+  return [kepala, l.nama_layanan].filter(Boolean).join(' - ');
+};
 
 (async () => {
   try {
@@ -192,8 +199,10 @@ const daftarDari = (r) => Array.isArray(r) ? r : (r && r.data) || [];
     $('pelanggan').innerHTML = '<option value="" disabled selected>Pilih nama pelanggan</option>' +
       daftarDari(p).filter(u => u.role === 'pelanggan')
        .map(u => `<option value="${u.id_pengguna}">${esc(u.nama_pengguna)}</option>`).join('');
+
+    // jenisMap sudah terisi di atas, jadi label jenis layanan pasti muncul
     $('layanan').innerHTML = '<option value="" disabled selected>Pilih layanan laundry</option>' +
-      layananList.map(x => `<option value="${x.id_layanan}">${esc(x.nama_layanan)} - ${esc(x.tipe)}</option>`).join('');
+      layananList.map(x => `<option value="${x.id_layanan}">${esc(labelLayanan(x))}</option>`).join('');
   } catch (e) { showError($('error'), e); }
 })();
 
@@ -256,17 +265,16 @@ function gambar() {
     const sub = Math.round(Number(l.harga || 0) * it.qty * 100) / 100;
     const jenis = l.jenis_layanan?.nama_jenis || jenisMap[l.id_jenis] || '';
     return `
-    <tr class="border-b border-slate-100">
-      <td class="py-3 px-3">${i + 1}.</td>
-      <td class="py-3 px-3 text-left">
-        <div>${esc(jenis)} (${esc(l.tipe || '')})</div>
-        <div>${esc(l.nama_layanan || '-')}</div>
-      </td>
-      <td class="py-3 px-3">${angka(it.qty)} ${esc(l.satuan || '')}</td>
-      <td class="py-3 px-3 whitespace-nowrap">${rp(l.harga)}/${esc(l.satuan || '')}</td>
-      <td class="py-3 px-3 whitespace-nowrap">${rp(sub)}</td>
-      <td class="py-3 px-3">
-        <button type="button" onclick="hapusItem(${i})" title="Hapus" class="w-6 h-6 rounded-full bg-brand text-white inline-flex items-center justify-center hover:bg-brand-dark">${IKON_HAPUS}</button>
+    <tr>
+      <td class="c">${i + 1}.</td>
+      <td>${esc(jenis)} (${esc(l.tipe || '')})<br>${esc(l.nama_layanan || '-')}</td>
+      <td class="c">${angka(it.qty)} ${esc(l.satuan || '')}</td>
+      <td class="c">${rp(l.harga)}/${esc(l.satuan || '')}</td>
+      <td class="c">${rp(sub)}</td>
+      <td class="c">
+        <button type="button" class="ib" title="Hapus" onclick="hapusItem(${i})">
+          <i data-lucide="trash-2"></i>
+        </button>
       </td>
     </tr>`;
   }).join('') || rowsKosong(6, 'Belum ada layanan yang ditambahkan.');
@@ -280,6 +288,8 @@ function gambar() {
   } else {
     info.classList.add('hidden');
   }
+
+  lucide.createIcons();   // gambar ulang ikon setelah tabel diisi
 }
 
 function tambahItem() {

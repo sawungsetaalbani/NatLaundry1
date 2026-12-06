@@ -1,49 +1,45 @@
-@extends('layouts.admin')
+@extends('layouts.adminn')
 @section('title', 'Data Layanan')
 
 @section('heading')
-  <h1 class="text-3xl text-brand"><span class="font-semibold">Data</span> <span class="font-light">Layanan</span></h1>
+  <b>Data</b> Layanan
 @endsection
 
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <a href="/admin/layanan/tambah" class="flex items-center gap-2 bg-brand text-white text-xs px-5 py-2.5 rounded-lg hover:bg-brand-dark">
-    <span class="text-base leading-none">+</span> Tambah Layanan
-  </a>
-
-  <div class="flex items-center gap-3 border border-brand-light rounded-full px-5 py-2 w-full sm:w-80">
-    <svg class="w-4 h-4 text-brand-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>
-    <input id="cari" type="search" placeholder="Cari data layanan disini"
-      class="w-full text-xs text-brand placeholder-brand-light bg-transparent focus:outline-none">
-  </div>
+<div class="toolbar">
+  <a href="/admin/layanan/tambah" class="btn lg"><i data-lucide="plus"></i>Tambah Layanan</a>
+  <form class="search" onsubmit="return false">
+    <div class="search-wrap">
+      <i data-lucide="search"></i>
+      <input id="cari" type="search" name="q" placeholder="Cari data layanan disini">
+    </div>
+  </form>
 </div>
 
-<div class="mt-5 rounded-t-2xl overflow-x-auto">
-  <table class="w-full min-w-[760px] text-xs text-brand">
-    <thead class="bg-[#4F8DB8] text-white">
+<section class="card table-wrap">
+  <table>
+    <thead>
       <tr>
-        <th class="py-3 px-3 font-medium w-12">No.</th>
-        <th class="py-3 px-3 font-medium w-24">Aksi</th>
-        <th class="py-3 px-3 font-medium">Jenis Layanan</th>
-        <th class="py-3 px-3 font-medium">Tipe</th>
-        <th class="py-3 px-3 font-medium">Nama Layanan</th>
-        <th class="py-3 px-3 font-medium">Harga</th>
-        <th class="py-3 px-3 font-medium">Satuan</th>
+        <th class="c">No.</th>
+        <th class="c">Aksi</th>
+        <th class="c">Jenis Layanan</th>
+        <th class="c">Tipe</th>
+        <th class="c">Nama Layanan</th>
+        <th class="c">Harga</th>
+        <th class="c">Satuan</th>
       </tr>
     </thead>
-    <tbody id="tbody" class="text-center"></tbody>
+    <tbody id="tbody">
+      <tr><td colspan="7" class="c">Memuat layanan...</td></tr>
+    </tbody>
   </table>
-</div>
+</section>
 @endsection
 
 @push('scripts')
 <script>
 const $ = (id) => document.getElementById(id);
 let daftar = [];
-
-const hargaF = (n) => 'Rp. ' + Number(n || 0).toLocaleString('id-ID');
-const IKON_EDIT = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-const IKON_HAPUS = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 function gambar() {
   const kata = $('cari').value.trim().toLowerCase();
@@ -52,20 +48,22 @@ function gambar() {
       .join(' ').toLowerCase().includes(kata));
 
   $('tbody').innerHTML = hasil.map((x, i) => `
-    <tr class="border-b border-slate-100">
-      <td class="py-3.5 px-3">${i + 1}.</td>
-      <td class="py-3.5 px-3">
-        <div class="flex items-center justify-center gap-2">
-          <a href="/admin/layanan/${x.id_layanan}/ubah" title="Ubah" class="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark">${IKON_EDIT}</a>
-          <button onclick="hapus(${x.id_layanan})" title="Hapus" class="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark">${IKON_HAPUS}</button>
+    <tr>
+      <td class="c">${i + 1}.</td>
+      <td>
+        <div class="acts">
+          <a href="/admin/layanan/${x.id_layanan}/ubah" class="ib" title="Ubah"><i data-lucide="pencil"></i></a>
+          <button type="button" class="ib" title="Hapus" onclick="hapus(${x.id_layanan})"><i data-lucide="trash"></i></button>
         </div>
       </td>
-      <td class="py-3.5 px-3">${esc(x.jenis_layanan?.nama_jenis || '-')}</td>
-      <td class="py-3.5 px-3">${esc(x.tipe)}</td>
-      <td class="py-3.5 px-3">${esc(x.nama_layanan)}</td>
-      <td class="py-3.5 px-3 whitespace-nowrap">${hargaF(x.harga)}</td>
-      <td class="py-3.5 px-3">${esc(x.satuan)}</td>
+      <td class="c">${esc(x.jenis_layanan?.nama_jenis || '-')}</td>
+      <td class="c">${esc(x.tipe)}</td>
+      <td class="c">${esc(x.nama_layanan)}</td>
+      <td class="c">${rp(x.harga)}</td>
+      <td class="c">${esc(x.satuan)}</td>
     </tr>`).join('') || rowsKosong(7, 'Belum ada layanan.');
+
+  lucide.createIcons();
 }
 
 async function muat() {
@@ -78,7 +76,7 @@ async function muat() {
 
 async function hapus(id) {
   if (!confirm('Hapus layanan ini?')) return;
-  try { await api(`/admin/layanan/${id}`, { method: 'DELETE' }); muat(); }
+  try { await api('/admin/layanan/' + id, { method: 'DELETE' }); muat(); }
   catch (e) { alert(e.message); }
 }
 

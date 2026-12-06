@@ -1,138 +1,172 @@
-@extends('layouts.admin')
+@extends('layouts.adminn')
 @section('title', 'Jenis Layanan')
-
-@section('heading')
-  <h1 class="text-3xl text-brand"><span class="font-semibold">Jenis</span> <span class="font-light">Layanan</span></h1>
-@endsection
+@section('heading')<b>Jenis</b> Layanan @endsection
 
 @section('content')
-<div class="grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-6 items-start">
+    <div class="split">
+      <form class="add-card" id="form-tambah" novalidate>
+        <h2>Tambah Layanan</h2>
+        <p>Jenis Layanan</p>
+        <input type="text" id="jenis" placeholder="Masukkan jenis layanan laundry" autocomplete="off">
+        <p id="error-tambah" class="form-error" hidden></p>
+        <div class="btn-row"><button type="submit" id="btn-tambah" class="btn lg"><i data-lucide="plus"></i>Simpan Data</button></div>
+      </form>
 
-  {{-- Form tambah / ubah --}}
-  <form id="form" onsubmit="return false" class="bg-[#4F8DB8] text-white rounded-2xl p-6" novalidate>
-    <h2 id="judul-form" class="text-center font-semibold">Tambah Layanan</h2>
-
-    <label for="nama_jenis" class="block text-sm mt-4">Jenis Layanan</label>
-    <input id="nama_jenis" autocomplete="off" placeholder="Masukkan jenis layanan laundry"
-      class="mt-2 w-full bg-[#DCE3EC] text-[#2F5B8C] placeholder-[#4F8DB8] rounded-xl px-4 py-3 text-xs focus:outline-none focus:ring-2 focus:ring-white/60">
-
-    <p id="error" class="hidden mt-3 text-xs bg-white/90 text-red-600 rounded-lg px-3 py-2" role="alert"></p>
-
-    <div class="mt-6 flex items-center justify-end gap-3">
-      <button id="batal" type="button" class="hidden text-xs underline">Batal</button>
-      <button id="btn" class="flex items-center gap-2 bg-brand text-white text-xs px-5 py-2.5 rounded-xl hover:bg-brand-dark disabled:opacity-60">
-        <span class="text-base leading-none">+</span><span id="teks-btn">Simpan Data</span>
-      </button>
-    </div>
-  </form>
-
-  {{-- Pencarian + tabel --}}
-  <div>
-    <div class="flex items-center gap-3 border border-brand-light rounded-full px-5 py-2.5">
-      <svg class="w-4 h-4 text-brand-light shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>
-      <input id="cari" type="search" placeholder="Cari jenis layanan disini"
-        class="w-full text-xs text-brand placeholder-brand-light bg-transparent focus:outline-none">
+      <div>
+        <form class="search" onsubmit="return false">
+          <div class="search-wrap">
+              <i data-lucide="search"></i>
+              <input type="search" id="cari" placeholder="Cari jenis layanan disini">
+          </div>
+        </form>
+        <section class="card table-wrap">
+          <table class="light-th" id="tabel"></table>
+        </section>
+      </div>
     </div>
 
-    <div class="mt-5 rounded-t-2xl overflow-hidden">
-      <table class="w-full text-xs text-brand">
-        <thead class="bg-[#4F8DB8] text-white">
-          <tr>
-            <th class="py-3 px-4 font-medium w-16">No.</th>
-            <th class="py-3 px-4 font-medium w-32">Aksi</th>
-            <th class="py-3 px-4 font-medium">Jenis Layanan</th>
-          </tr>
-        </thead>
-        <tbody id="tbody" class="text-center"></tbody>
-      </table>
+    <input type="checkbox" id="open-edit" hidden>
+    <div class="edit-overlay">
+        <label for="open-edit" class="edit-backdrop"></label>
+
+        <div class="edit-popup">
+            <div class="edit-head">
+                <h2>Ubah Data Layanan</h2>
+                <label for="open-edit" class="edit-close" aria-label="Tutup">
+                    <i data-lucide="x"></i>
+                </label>
+            </div>
+
+            <form id="form-ubah" novalidate>
+                <div class="edit-preview">
+                    <label>Jenis Layanan Sebelumnya</label>
+                    <label id="jenis-lama" style="font-weight: 600; font-size: 18px;"></label>
+                </div>
+                <div class="filter-divider"></div>
+                <div class="edit-field">
+                    <label for="jenis-baru">Jenis Layanan Baru</label>
+                    <input type="text" id="jenis-baru" placeholder="Masukkan jenis layanan baru" autocomplete="off">
+                </div>
+                <p id="error-ubah" class="form-error" hidden></p>
+
+                <div class="edit-actions">
+                    <button type="submit" id="btn-ubah" class="btn lg">Ubah Data</button>
+                </div>
+            </form>
+        </div>
     </div>
-  </div>
-</div>
 @endsection
 
 @push('scripts')
 <script>
 const $ = (id) => document.getElementById(id);
+const HEAD = `<tr><th class="c">No.</th><th class="c">Aksi</th><th class="c">Jenis Layanan</th></tr>`;
+const kosong = (teks) => `<tr><td colspan="3" class="c">${teks}</td></tr>`;
+
 let daftar = [];
 let editId = null;
 
-const IKON_EDIT = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
-const IKON_HAPUS = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const tampilError = (el, e) => {
+    el.textContent = e.errors ? Object.values(e.errors).flat().join(' ') : e.message;
+    el.hidden = false;
+};
+const sembunyiError = (el) => { el.hidden = true; };
 
 function gambar() {
-  const kata = $('cari').value.trim().toLowerCase();
-  const hasil = daftar.filter(x => x.nama_jenis.toLowerCase().includes(kata));
-  $('tbody').innerHTML = hasil.map((x, i) => `
-    <tr>
-      <td class="py-4 px-4">${i + 1}.</td>
-      <td class="py-4 px-4">
-        <div class="flex items-center justify-center gap-2">
-          <button onclick="ubah(${x.id_jenis})" title="Ubah" class="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark">${IKON_EDIT}</button>
-          <button onclick="hapus(${x.id_jenis})" title="Hapus" class="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center hover:bg-brand-dark">${IKON_HAPUS}</button>
-        </div>
-      </td>
-      <td class="py-4 px-4">${esc(x.nama_jenis)}</td>
-    </tr>`).join('') || rowsKosong(3, 'Belum ada jenis layanan.');
+    const kata = $('cari').value.trim().toLowerCase();
+    const hasil = daftar.filter(x => String(x.nama_jenis).toLowerCase().includes(kata));
+
+    $('tabel').innerHTML = HEAD + (hasil.map((x, i) => `
+        <tr>
+            <td class="c">${i + 1}.</td>
+            <td>
+                <div class="acts">
+                    <button type="button" class="ib" title="Ubah" data-ubah="${x.id_jenis}"><i data-lucide="pencil"></i></button>
+                    <button type="button" class="ib" title="Hapus" data-hapus="${x.id_jenis}"><i data-lucide="trash"></i></button>
+                </div>
+            </td>
+            <td class="c">${esc(x.nama_jenis)}</td>
+        </tr>`).join('') || kosong('Belum ada jenis layanan.'));
+
+    lucide.createIcons();
 }
 
 async function muat() {
-  try {
-    const res = await api('/jenis-layanan');
-    daftar = res.data || [];
-    gambar();
-  } catch (e) { $('tbody').innerHTML = rowsKosong(3, esc(e.message)); }
+    $('tabel').innerHTML = HEAD + kosong('Memuat jenis layanan...');
+    try {
+        const res = await api('/jenis-layanan');
+        daftar = res.data || [];
+        gambar();
+    } catch (e) {
+        $('tabel').innerHTML = HEAD + kosong(esc(e.message));
+    }
 }
 
-function resetForm() {
-  editId = null;
-  $('nama_jenis').value = '';
-  $('judul-form').textContent = 'Tambah Layanan';
-  $('teks-btn').textContent = 'Simpan Data';
-  $('batal').classList.add('hidden');
-  hideError($('error'));
-}
+$('form-tambah').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    sembunyiError($('error-tambah'));
 
-function ubah(id) {
-  const x = daftar.find(d => d.id_jenis === id);
-  if (!x) return;
-  editId = id;
-  $('nama_jenis').value = x.nama_jenis;
-  $('judul-form').textContent = 'Ubah Jenis Layanan';
-  $('teks-btn').textContent = 'Simpan Perubahan';
-  $('batal').classList.remove('hidden');
-  hideError($('error'));
-  $('nama_jenis').focus();
-}
+    const nama = $('jenis').value.trim();
+    if (!nama) { tampilError($('error-tambah'), new Error('Jenis layanan wajib diisi.')); return; }
 
-$('batal').onclick = resetForm;
-$('cari').addEventListener('input', gambar);
-
-$('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  hideError($('error'));
-  const nama = $('nama_jenis').value.trim();
-  if (!nama) { showError($('error'), new Error('Jenis layanan wajib diisi.')); return; }
-
-  $('btn').disabled = true;
-  try {
-    await api(editId ? `/admin/jenis-layanan/${editId}` : '/admin/jenis-layanan', {
-      method: editId ? 'PUT' : 'POST',
-      body: { nama_jenis: nama },
-    });
-    resetForm();
-    muat();
-  } catch (ex) { showError($('error'), ex); }
-  $('btn').disabled = false;
+    $('btn-tambah').disabled = true;
+    try {
+        await api('/admin/jenis-layanan', { method: 'POST', body: { nama_jenis: nama } });
+        $('jenis').value = '';
+        muat();
+    } catch (ex) {
+        tampilError($('error-tambah'), ex);
+    }
+    $('btn-tambah').disabled = false;
 });
 
-async function hapus(id) {
-  if (!confirm('Hapus jenis layanan ini?')) return;
-  try {
-    await api(`/admin/jenis-layanan/${id}`, { method: 'DELETE' });
-    if (editId === id) resetForm();
-    muat();
-  } catch (e) { alert(e.message); }
-}
+$('tabel').addEventListener('click', async (e) => {
+    const bUbah = e.target.closest('[data-ubah]');
+    const bHapus = e.target.closest('[data-hapus]');
+
+    if (bUbah) {
+        const x = daftar.find(d => String(d.id_jenis) === bUbah.dataset.ubah);
+        if (!x) return;
+        editId = x.id_jenis;
+        $('jenis-lama').textContent = x.nama_jenis;
+        $('jenis-baru').value = '';
+        sembunyiError($('error-ubah'));
+        $('open-edit').checked = true;
+        $('jenis-baru').focus();
+    }
+
+    if (bHapus) {
+        const x = daftar.find(d => String(d.id_jenis) === bHapus.dataset.hapus);
+        if (!confirm(`Hapus jenis layanan ${x ? x.nama_jenis : 'ini'}?`)) return;
+        try {
+            await api('/admin/jenis-layanan/' + bHapus.dataset.hapus, { method: 'DELETE' });
+            muat();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+});
+
+$('form-ubah').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    sembunyiError($('error-ubah'));
+
+    const nama = $('jenis-baru').value.trim();
+    if (!nama) { tampilError($('error-ubah'), new Error('Jenis layanan baru wajib diisi.')); return; }
+
+    $('btn-ubah').disabled = true;
+    try {
+        await api('/admin/jenis-layanan/' + editId, { method: 'PUT', body: { nama_jenis: nama } });
+        $('open-edit').checked = false;         // tutup popup
+        editId = null;
+        muat();
+    } catch (ex) {
+        tampilError($('error-ubah'), ex);
+    }
+    $('btn-ubah').disabled = false;
+});
+
+$('cari').addEventListener('input', gambar);
 
 muat();
 </script>

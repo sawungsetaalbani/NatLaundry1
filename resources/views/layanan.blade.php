@@ -1,73 +1,89 @@
 @extends('layouts.app')
-@section('title', 'Daftar Layanan - NAT Laundry')
+@section('title', 'Layanan - NAT Laundry')
+
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/layanan.css') }}">
+@endpush
 
 @section('content')
-<section class="max-w-6xl mx-auto px-6 py-10">
-  <h1 class="text-3xl text-brand text-center"><span class="font-semibold">Daftar</span> <span class="font-light">Layanan</span></h1>
-  <div id="daftar" class="mt-10 space-y-12">
-    <p class="text-sm text-slate-400 text-center">Memuat layanan...</p>
-  </div>
-</section>
+<div class="container">
+    <h1 class="page-title"><b>Daftar</b> Layanan</h1>
+
+    {{-- diganti JS dengan <section class="category"> hasil dari API --}}
+    <p id="status" class="state-msg">Memuat layanan...</p>
+</div>
 @endsection
 
 @push('scripts')
+{{-- ICON LUCIDE --}}
+<script src="https://unpkg.com/lucide@latest"></script>
 <script>
-const ikon = `<svg class="w-9 h-9 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 7h.01M11 7h.01"/></svg>`;
+const IKON = "{{ asset('images/layananicon.png') }}";
+const angka = (n) => Number(n).toLocaleString('id-ID');                                  // 6000 -> 6.000
+const tipeOf = (l) => String(l.tipe || '').replace(/(\d)\s*x\s*(\d)/gi, '$1x$2');       // "3 x 24" -> "3x24"
 
-// badge paket: Reguler = biru tua, Express = biru muda (sesuaikan field API)
-const paketOf = (l) => l.paket?.nama_paket || l.nama_paket || l.paket || '';
-const badge = (l) => {
-  const p = String(paketOf(l));
-  if (!p) return '';
-  const express = /express/i.test(p);
-  return `<span class="absolute top-0 right-0 text-[9px] text-white px-3 py-1 rounded-bl-lg rounded-tr-xl ${express ? 'bg-brand-light' : 'bg-brand'}">${esc(p)}</span>`;
+// Satu kartu layanan
+const kartu = (l) => {
+    const tipe = tipeOf(l);
+    return `
+        <div class="item">
+            <span class="tag${/express/i.test(tipe) ? ' express' : ''}">${esc(tipe)}</span>
+            <h3>${esc(l.nama_layanan)}</h3>
+            <div class="price">
+                <span>Harga Layanan</span>
+                <b>${angka(l.harga)} <small>/ ${esc(l.satuan)}</small></b>
+            </div>
+        </div>`;
 };
 
-const kartu = (l) => `
-  <div class="relative shrink-0 w-[calc(25%-12px)] min-w-[200px] bg-white border border-brand-soft rounded-xl shadow-sm px-4 pt-9 pb-4 snap-start">
-    ${badge(l)}
-    <p class="text-xs font-semibold text-brand">${esc(l.nama_layanan)}</p>
-    <div class="mt-5 flex items-end justify-between gap-2">
-      <span class="text-[10px] text-slate-400">Harga Layanan</span>
-      <span class="text-[11px] font-semibold text-brand whitespace-nowrap">${rupiah(l.harga)} / ${esc(l.satuan)}</span>
-    </div>
-  </div>`;
+// Satu kategori (Cuci Kiloan, Cuci Satuan, dst)
+const kategori = (j) => `
+    <section class="category">
+        <div class="cat-head">
+            <img src="${IKON}" alt="Ikon layanan">
+            <div>
+                <h2>${esc(j.nama_jenis)}</h2><p>${esc(j.deskripsi || '')}</p>
+            </div>
+        </div>
+        ${j.layanan?.length ? `
+        <div class="row">
+            <div class="arrows">
+                <a href="#" data-arah="1" aria-label="Selanjutnya"><i data-lucide="chevron-right"></i></a>
+                <a href="#" data-arah="-1" aria-label="Sebelumnya"><i data-lucide="chevron-left"></i></a>
+            </div>
+            <div class="slider">
+                <div class="items">${j.layanan.map(kartu).join('')}</div>
+            </div>
+        </div>` : '<p class="empty-msg">Layanan belum tersedia.</p>'}
+    </section>`;
 
-const seksi = (j, i) => `
-  <div>
-    <div class="flex items-start gap-3">
-      ${ikon}
-      <div>
-        <h2 class="text-xl font-semibold text-brand">${esc(j.nama_jenis)}</h2>
-        <p class="text-xs text-slate-500">${esc(j.deskripsi || '')}</p>
-      </div>
-    </div>
-    <div class="mt-4 flex items-center gap-4">
-      <div class="flex flex-col gap-2">
-        <button onclick="geser(${i}, 1)" aria-label="Berikutnya" class="w-6 h-6 rounded-full border border-brand text-brand text-xs hover:bg-brand-soft">&rsaquo;</button>
-        <button onclick="geser(${i}, -1)" aria-label="Sebelumnya" class="w-6 h-6 rounded-full border border-brand text-brand text-xs hover:bg-brand-soft">&lsaquo;</button>
-      </div>
-      <div id="row-${i}" class="flex gap-4 overflow-x-auto snap-x scroll-smooth flex-1 pb-2" style="scrollbar-width:none">
-        ${(j.layanan || []).map(kartu).join('') || '<p class="text-xs text-slate-400">Belum ada layanan.</p>'}
-      </div>
-    </div>
-  </div>`;
+// Panah: geser slider saja, halaman tidak ikut bergerak
+document.addEventListener('click', (e) => {
+    const tombol = e.target.closest('[data-arah]');
+    if (!tombol) return;
+    e.preventDefault();
 
-function geser(i, arah) {
-  const el = document.getElementById('row-' + i);
-  el.scrollBy({ left: arah * el.clientWidth * 0.8, behavior: 'smooth' });
-}
+    const baris = tombol.closest('.row');
+    const el = [...baris.querySelectorAll('.slider, .items')].find(x => x.scrollWidth > x.clientWidth);
+    el?.scrollBy({ left: tombol.dataset.arah * el.clientWidth * 0.8, behavior: 'smooth' });
+});
 
+// Ambil data dari API
 (async () => {
-  const box = document.getElementById('daftar');
-  try {
-    const res = await api('/jenis-layanan');
-    const list = res.data || [];
-    box.innerHTML = list.map(seksi).join('') ||
-      '<p class="text-sm text-slate-400 text-center">Belum ada layanan.</p>';
-  } catch (e) {
-    box.innerHTML = `<p class="text-sm text-red-500 text-center">${esc(e.message)}</p>`;
-  }
+    const status = document.getElementById('status');
+    try {
+        const list = (await api('/jenis-layanan')).data || [];
+
+        if (!list.length) {
+            status.textContent = 'Layanan belum tersedia.';
+            return;
+        }
+        status.outerHTML = list.map(kategori).join('');
+        lucide.createIcons();   // setelah konten dibuat
+    } catch (e) {
+        status.textContent = e.message;
+        status.classList.add('error');
+    }
 })();
 </script>
 @endpush

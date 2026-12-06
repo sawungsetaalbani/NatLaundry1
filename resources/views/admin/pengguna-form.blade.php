@@ -1,60 +1,57 @@
-@extends('layouts.admin')
+@extends('layouts.adminn')
 @section('title', 'Form Pelanggan')
 
-@php
-  $edit = !request()->is('admin/pengguna/tambah');
-  $in = 'w-full bg-[#EDF0F5] text-[#2F5B8C] placeholder-[#4F8DB8] rounded-lg px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-brand-light';
-@endphp
+@php $edit = !request()->is('admin/pengguna/tambah'); @endphp
 
 @section('heading')
-  <h1 class="text-3xl text-brand">
-    @if ($edit)
-      <span class="font-semibold">Ubah Data</span> <span class="font-light">Pelanggan</span>
-    @else
-      <span class="font-semibold">Tambah</span> <span class="font-light">Pelanggan</span>
-    @endif
-  </h1>
+  <b>{{ $edit ? 'Ubah Data' : 'Tambah' }}</b> Pelanggan
 @endsection
 
+@push('styles')
+<style>
+  .hidden { display: none !important; }
+  .alert-error { margin-top: 14px; font-size: 13px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
+
+  .telp-box { display: flex; align-items: center; background: #EDF0F5; border-radius: 8px; }
+  .telp-box:focus-within { box-shadow: 0 0 0 2px #4F8DB8; }
+  .telp-box .pre { padding: 0 12px; font-size: 12px; font-weight: 600; color: #2F5B8C; border-right: 1px solid #cbd5e1; align-self: stretch; display: flex; align-items: center; }
+  .telp-box input { flex: 1; width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; box-shadow: none; color: #2F5B8C; padding: 15px 12px; font: inherit; font-size: 12px; }
+  .telp-box input::placeholder { color: #4F8DB8; }
+</style>
+@endpush
+
 @section('content')
-<a href="/admin/pengguna" title="Kembali"
-   class="w-7 h-7 rounded-full border border-brand-light text-brand flex items-center justify-center hover:bg-brand-soft">
-  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+<a href="/admin/pengguna" class="kembali" aria-label="Kembali">
+  <i data-lucide="chevron-left"></i>
 </a>
 
-<form id="form" onsubmit="return false" novalidate class="mt-4 max-w-4xl">
-  <div class="border border-brand-light/50 rounded-2xl p-6 md:p-8">
-
-    {{-- Baris atas sesuai desain Figma: kiri nama + telepon, kanan alamat --}}
-    <div class="grid md:grid-cols-2 gap-x-10 gap-y-5">
-      <div class="space-y-5">
-        <div>
-          <label for="nama_pengguna" class="block text-xs font-semibold text-brand mb-2">Nama Pelanggan</label>
-          <input id="nama_pengguna" autocomplete="off" placeholder="Masukkan nama pelanggan" class="{{ $in }}">
-        </div>
-
-        <div>
-          <label for="no_telpon" class="block text-xs font-semibold text-brand mb-2">Nomor Telepon</label>
-          <div class="flex items-center bg-[#EDF0F5] rounded-lg focus-within:ring-2 focus-within:ring-brand-light">
-            <span class="px-3 text-xs font-semibold text-brand border-r border-slate-300">+62</span>
-            <input id="no_telpon" type="tel" inputmode="numeric" autocomplete="off" placeholder="Nomor telepon"
-              class="w-full bg-transparent text-[#2F5B8C] placeholder-[#4F8DB8] px-3 py-2.5 text-xs focus:outline-none">
-          </div>
-        </div>
+<form id="form" class="card form-card" onsubmit="return false" novalidate>
+  <div class="fgrid">
+    <div class="col-stack">
+      <div>
+        <label for="nama_pengguna">Nama Pelanggan</label>
+        <input type="text" id="nama_pengguna" autocomplete="off" placeholder="Masukkan nama pelanggan">
       </div>
-
-      <div class="flex flex-col">
-        <label for="alamat" class="block text-xs font-semibold text-brand mb-2">Alamat</label>
-        <textarea id="alamat" placeholder="Masukkan alamat pelanggan" class="{{ $in }} flex-1 min-h-[7rem] resize-none"></textarea>
+      <div>
+        <label for="no_telpon">Nomor Telepon</label>
+        <div class="telp-box">
+          <span class="pre">+62</span>
+          <input id="no_telpon" type="tel" inputmode="numeric" autocomplete="off" placeholder="Nomor telepon">
+        </div>
       </div>
     </div>
-
+    <div class="col-stack">
+      <div class="stretch" style="flex:1">
+        <label for="alamat">Alamat</label>
+        <textarea id="alamat" placeholder="Masukkan alamat pelanggan"></textarea>
+      </div>
+    </div>
   </div>
 
-  <p id="error" class="hidden mt-4 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2" role="alert"></p>
+  <p id="error" class="alert-error hidden" role="alert"></p>
 
-  <div class="mt-5 flex justify-end">
-    <button type="submit" id="btn" class="bg-brand text-white text-xs px-6 py-2.5 rounded-lg hover:bg-brand-dark disabled:opacity-60">
+  <div class="form-actions">
+    <button type="submit" id="btn" class="btn lg" style="background:var(--blue);color:#fff;font-weight:600">
       {{ $edit ? 'Ubah Data' : 'Simpan Data' }}
     </button>
   </div>
@@ -64,13 +61,10 @@
 @push('scripts')
 <script>
 const $ = (id) => document.getElementById(id);
-const cocok = location.pathname.match(/\/pengguna\/(\d+)\/ubah/);
-const editId = cocok ? cocok[1] : null;
+const editId = (location.pathname.match(/\/pengguna\/(\d+)\/ubah/) || [])[1];
+let usernameLama = '';   // dipertahankan saat mengubah data
 
-let usernameLama = ''; // dipertahankan saat mengubah data
-
-// Username & password tidak ada di form: dibuat otomatis saat tambah pelanggan.
-// Username dari nomor telepon; password acak (pelanggan tidak login lewat akun ini).
+// Password acak untuk pelanggan baru (pelanggan tidak login lewat akun ini)
 function buatPasswordAcak() {
   const h = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   const a = new Uint32Array(16);
@@ -81,21 +75,23 @@ function buatPasswordAcak() {
 // Nomor telepon: buang +62 / 62 / 0 di depan, sisakan angkanya saja
 const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '').replace(/^0+/, '');
 
+// ===== Isi form saat mode ubah =====
 (async () => {
   if (!editId) return;
   try {
     const r = await api('/admin/pengguna/' + editId);
-    const x = (r && r.data) ? r.data : r; // dukung respons dibungkus {data} maupun langsung
+    const x = r.data || r;   // dukung respons dibungkus {data} maupun langsung
     $('nama_pengguna').value = x.nama_pengguna || '';
     $('no_telpon').value = bersihkanNomor(x.no_telpon);
-    usernameLama = x.username || '';
     $('alamat').value = x.alamat || '';
+    usernameLama = x.username || '';
   } catch (e) {
     showError($('error'), e);
     $('btn').disabled = true;
   }
 })();
 
+// ===== Simpan =====
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   hideError($('error'));
@@ -106,22 +102,21 @@ $('form').addEventListener('submit', async (e) => {
     no_telpon: nomor ? '+62' + nomor : '',
     alamat: $('alamat').value.trim(),
   };
-
   if (!body.nama_pengguna || !body.no_telpon || !body.alamat) {
-    showError($('error'), new Error('Nama, nomor telepon, dan alamat wajib diisi.'));
-    return;
+    return showError($('error'), new Error('Nama, nomor telepon, dan alamat wajib diisi.'));
   }
+
   if (editId) {
-    body.username = usernameLama; // tidak diubah
+    body.username = usernameLama;            // tidak diubah
   } else {
-    body.username = 'p' + nomor;
+    body.username = 'p' + nomor;             // dibuat otomatis dari nomor telepon
     body.password = buatPasswordAcak();
     body.role = 'pelanggan';
   }
 
   $('btn').disabled = true;
   try {
-    await api(editId ? `/admin/pengguna/${editId}` : '/admin/pengguna', {
+    await api(editId ? '/admin/pengguna/' + editId : '/admin/pengguna', {
       method: editId ? 'PUT' : 'POST',
       body,
     });

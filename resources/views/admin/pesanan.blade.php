@@ -1,132 +1,195 @@
-@extends('layouts.app')
-@section('title', 'Pesanan - NAT Laundry')
+@extends('layouts.adminn')
+@section('title', 'Data Pesanan')
+
+@section('heading')
+  <b>Data</b> Pesanan
+@endsection
 
 @section('content')
-<section class="max-w-6xl mx-auto px-6 py-10">
-  <div class="flex flex-wrap items-start justify-between gap-3">
-    <div>
-      <h1 class="text-3xl text-brand">
-        <span class="font-semibold">Pesanan</span>
-        <span class="font-light" id="judul-kode"></span>
-      </h1>
-      <p id="tgl-sekarang" class="mt-1 text-xs text-slate-500"></p>
+<div class="toolbar">
+  <a href="/admin/pesanan/tambah" class="btn lg"><i data-lucide="plus"></i>Tambah Pesanan</a>
+  <form class="search" onsubmit="return false">
+    <div class="search-wrap">
+      <i data-lucide="search"></i>
+      <input id="cari" type="search" name="q" placeholder="Cari berdasarkan nama atau kode pesanan">
     </div>
-    <div class="flex gap-3">
-      <button id="btn-pdf" class="bg-brand-light text-white text-xs px-5 py-2 rounded-lg hover:opacity-90">Export PDF</button>
-      <a id="btn-riwayat" href="/riwayat" class="bg-brand text-white text-xs px-5 py-2 rounded-lg hover:bg-brand-dark">Riwayat Pesanan</a>
-    </div>
-  </div>
+  </form>
+</div>
 
-  <div id="daftar" class="mt-8 grid md:grid-cols-2 gap-6">
-    <p class="text-sm text-slate-400">Memuat pesanan...</p>
-  </div>
+<section class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="c">No.</th>
+        <th class="c">Aksi</th>
+        <th class="c">Kode Pesanan</th>
+        <th>Pemesan</th>
+        <th>Layanan</th>
+        <th class="c">Berat / Jumlah</th>
+        <th class="c">Total</th>
+      </tr>
+    </thead>
+    <tbody id="tbody">
+      <tr><td colspan="7" class="c">Memuat pesanan...</td></tr>
+    </tbody>
+  </table>
 </section>
 @endsection
 
 @push('scripts')
 <script>
-// ===== Tanpa login: pesanan dicari lewat kode (?kode=PSFKA09S) =====
-const KODE = (new URLSearchParams(location.search).get('kode') || '').trim().toUpperCase();
+const $ = (id) => document.getElementById(id);
+let daftar = [];
 
-// Prefix API. Kalau helper api() di layout SUDAH menambah "/api", ganti jadi ''
-const BASE = '/api';
-const URL_PESANAN = (k) => `${BASE}/pesanan/kode/${encodeURIComponent(k)}`;
-const URL_PDF     = (k) => `${BASE}/pesanan/kode/${encodeURIComponent(k)}/export-pdf`;
+// Kode yang dipakai di seluruh halaman: kode tersimpan, atau turunan dari id bila kosong
+const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
 
-if (!KODE) location.replace('/');
+// Huruf besar aman untuk ditampilkan (nilai kosong -> '')
+const kapital = (s) => esc(String(s || '').toUpperCase());
 
-document.getElementById('judul-kode').textContent = '#' + KODE;
-document.getElementById('btn-riwayat').href = '/riwayat?kode=' + encodeURIComponent(KODE);
-
-const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-const pad = (n) => String(n).padStart(2, '0');
-
-(() => {
-  const d = new Date();
-  document.getElementById('tgl-sekarang').textContent =
-    `${d.getDate()} ${NAMA_BULAN[d.getMonth()]} ${d.getFullYear()}  ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-})();
-
-// 2026-09-10 11:54:00 -> 10/09/2026 11.54
-const tglF = (s) => {
-  if (!s) return '-';
-  const [t, j] = String(s).replace('T', ' ').split(' ');
-  const tgl = t.slice(0, 10).split('-').reverse().join('/');
-  return j ? `${tgl} ${j.slice(0, 5).replace(':', '.')}` : tgl;
+// Kelas warna status: merah bila pesanan batal atau pembayaran belum lunas
+const kelasStatus = (x) => {
+  const bayar = String(x.status_pembayaran || '');
+  const pesan = String(x.status_pesanan || '');
+  return (/batal/i.test(pesan) || /belum/i.test(bayar)) ? 'st red' : 'st';
 };
 
-// relasi dari API bernama "pengguna" (kolom nama_pengguna)
-const namaPelanggan = (x) => x.pengguna?.nama_pengguna || x.pengguna?.nama || '';
+// ===== Jenis layanan (id_jenis -> nama_jenis) untuk pesan WhatsApp =====
+const WEBSITE = 'https://natlaundry.netlify.app/beranda';   // alamat website yang ditampilkan di pesan
+let JENIS = {};
 
-const labelBayar = (s) => {
-  const t = String(s || '');
-  const lunas = /lunas/i.test(t) && !/belum/i.test(t);
-  return `<span class="text-[11px] font-semibold ${lunas ? 'text-green-300' : 'text-red-300'}">${esc(t.toUpperCase())}</span>`;
-};
-
-// teks kanan header: "CUCI KILOAN"
-const labelJenis = (x) => {
-  const d = (x.detail_pesanan || [])[0]?.layanan;
-  const jenis = d?.jenis_layanan?.nama_jenis || '';
-  const paket = x.paket || '';
-  return [jenis, paket].filter(Boolean).join(' - ').toUpperCase();
-};
-
-const baris = (d) => {
-  const satuan = d.layanan?.satuan || '';
-  const kg = /kg/i.test(satuan);
-  return `
-    <div class="grid grid-cols-[70px_1fr] gap-y-1 text-[11px]">
-      <span class="text-white/70">Layanan</span>
-      <span class="font-semibold">${esc(d.layanan?.nama_layanan || '-')}</span>
-      <span class="text-white/70">${kg ? 'Berat' : 'Jumlah'}</span>
-      <span class="font-semibold">${esc(d.kuantitas)} ${esc(satuan)}</span>
-    </div>`;
-};
-
-const kartu = (x) => `
-  <div class="bg-brand text-white rounded-xl px-5 py-4 shadow">
-    <div class="flex items-start justify-between gap-3">
-      <div>
-        <p class="text-sm font-semibold">${esc(namaPelanggan(x))}</p>
-        <p class="text-[11px] text-white/80">Pemesanan : ${tglF(x.tgl_pesanan || x.created_at)}</p>
-      </div>
-      <span class="text-[10px] bg-white text-brand font-medium px-3 py-0.5 rounded-full">${esc(String(x.status_pesanan).toUpperCase())}</span>
-    </div>
-
-    <div class="mt-2 flex items-center justify-between">
-      ${labelBayar(x.status_pembayaran)}
-      <span class="text-[11px] font-semibold">${esc(labelJenis(x))}</span>
-    </div>
-    <div class="mt-1 border-t border-white/30"></div>
-
-    <div class="mt-3 space-y-3">
-      ${(x.detail_pesanan || []).map(baris).join('') || '<p class="text-xs text-white/70">Belum ada rincian layanan.</p>'}
-    </div>
-
-    <div class="mt-4 flex items-center justify-between text-[11px]">
-      <span class="text-white/70">Total Harga</span>
-      <span class="font-semibold">${rupiah(x.total_harga)}</span>
-    </div>
-  </div>`;
-
-document.getElementById('btn-pdf').onclick = async () => {
-  try { await downloadFile(URL_PDF(KODE), `pesanan-${KODE}.pdf`); }
-  catch (e) { alert(e.message); }
-};
-
-(async () => {
-  const box = document.getElementById('daftar');
+async function muatJenis() {
   try {
-    const res = await api(URL_PESANAN(KODE));
-    const data = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
-    box.innerHTML = data.map(kartu).join('') ||
-      '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>';
+    const res = await api('/jenis-layanan');
+    (res.data || []).forEach(j => { JENIS[j.id_jenis] = j.nama_jenis; });
+  } catch (e) { /* kalau gagal, pesan WA tetap jalan tanpa nama jenis */ }
+}
+
+// ===== Tautan WhatsApp ke pelanggan berisi struk pesanan =====
+function linkWa(x) {
+  let no = String(x.pengguna?.no_telpon || '').replace(/\D/g, '');
+  if (!no) return null; // pelanggan tanpa nomor telepon
+  if (no.startsWith('0')) no = '62' + no.slice(1);
+  else if (!no.startsWith('62')) no = '62' + no;
+
+  const rincian = (x.detail_pesanan || []).map(d => {
+    const l      = d.layanan || {};
+    const jenis  = l.jenis_layanan?.nama_jenis || JENIS[l.id_jenis] || '';
+    const tipe   = String(l.tipe || '').replace(/(\d)\s*x\s*(\d)/gi, '$1x$2');
+    const qty    = Number(d.kuantitas || 0);
+    const harga  = Number(l.harga || 0);
+    const total  = d.subtotal ?? harga * qty;
+
+    const kepala = [jenis, tipe && `(${tipe})`].filter(Boolean).join(' ');
+    const nama   = [kepala, l.nama_layanan].filter(Boolean).join(' - ');
+
+    return `- ${nama}, ${angka(qty)} ${l.satuan || ''}, @ Rp.${angka(harga)}, Total ${rp(total)}`;
+  }).join('\n') || '-';
+
+  const garis = '===========================================';
+
+  const teks = [
+    `Halo ${x.pengguna?.nama_pengguna || ''}, Terimakasih sudah melakukan pemesanan di NAT Laundry hari ini!`,
+    garis,
+    '',
+    `*Tanggal Pemesanan :* ${tglGaris(x.tgl_pesanan || x.created_at)}`,
+    `*Status Pesanan :* ${String(x.status_pesanan || '').toUpperCase()}`,
+    '',
+    '*Kode Tracking Pesanan :*',
+    kodeDari(x),
+    '',
+    `Untuk memantau pesanan laundry anda, masukkan kode pesanan diatas dan redeem pada halaman kode tracking yang dapat anda akses di website ${WEBSITE}`,
+    '',
+    garis,
+    '',
+    '*DETAIL PESANAN*',
+    rincian,
+    '',
+    `TOTAL TAGIHAN : ${rp(x.total_harga)}`,
+    `STATUS PEMBAYARAN : ${String(x.status_pembayaran || '').toUpperCase()}`,
+    '',
+    '',
+    'Terimakasih telah menggunakan jasa layanan kami! Sampai jumpa di pemesanan berikutnya!',
+    'Salam, NAT Laundry!',
+  ].join('\n');
+
+  return 'https://wa.me/' + no + '?text=' + encodeURIComponent(teks);
+}
+
+// ===== Tampilkan tabel (dengan pencarian) =====
+function gambar() {
+  const kata = $('cari').value.trim().toLowerCase();
+  const hasil = daftar.filter(x =>
+    (x.pengguna?.nama_pengguna || '').toLowerCase().includes(kata) ||
+    kodeDari(x).toLowerCase().includes(kata));
+
+  $('tbody').innerHTML = hasil.map((x, i) => {
+    const dts = x.detail_pesanan || [];
+    const wa = linkWa(x);
+    const tombolWa = wa
+      ? `<a href="${wa}" target="_blank" rel="noopener" class="ib green" title="Kirim WhatsApp"><i data-lucide="messages-circle"></i></a>`
+      : `<span class="ib green" title="Nomor telepon pelanggan belum ada" style="opacity:.4;cursor:not-allowed"><i data-lucide="messages-circle"></i></span>`;
+
+    return `
+    <tr>
+      <td class="c">${i + 1}</td>
+      <td>
+        <div class="acts">
+          <a href="/admin/pesanan/${x.id_pesanan}/ubah" class="ib" title="Ubah"><i data-lucide="pencil"></i></a>
+          <button type="button" class="ib" title="Hapus" onclick="hapus(${x.id_pesanan})"><i data-lucide="trash"></i></button>
+          ${tombolWa}
+        </div>
+      </td>
+      <td class="c">${esc(kodeDari(x))}</td>
+      <td>
+        ${esc(x.pengguna?.nama_pengguna || '-')}
+        <div class="sub">${tglGaris(x.tgl_pesanan || x.created_at)}</div>
+      </td>
+      <td>
+        ${dts.map(d => `<div>${esc(d.layanan?.nama_layanan || '-')} - ${esc(d.layanan?.tipe || '')}</div>`).join('') || '<div>-</div>'}
+        <div class="${kelasStatus(x)}">${kapital(x.status_pesanan)} | ${kapital(x.status_pembayaran)}</div>
+      </td>
+      <td class="c">
+        ${dts.map(d => `<div>${angka(d.kuantitas)} ${esc(d.layanan?.satuan || '')}</div>`).join('') || '-'}
+      </td>
+      <td class="c">${rp(x.total_harga)}</td>
+    </tr>`;
+  }).join('') || rowsKosong(7, 'Belum ada pesanan.');
+
+  lucide.createIcons();   // gambar ulang ikon setelah tabel diisi
+}
+
+// ===== Ambil data =====
+async function muat() {
+  try {
+    const [, res] = await Promise.all([muatJenis(), api('/admin/pesanan')]);
+    const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);   // biasa / paginasi
+    daftar = list.sort((a, b) => b.id_pesanan - a.id_pesanan);                  // terbaru di atas
+    gambar();
   } catch (e) {
-    box.innerHTML = e.status === 404
-      ? '<p class="text-sm text-slate-400">Pesanan dengan kode ini tidak ditemukan.</p>'
-      : `<p class="text-sm text-red-500">${esc(e.message)}</p>`;
+    $('tbody').innerHTML = rowsKosong(7, esc(e.message));
   }
-})();
+}
+
+// ===== Hapus pesanan =====
+async function hapus(id) {
+  const x = daftar.find(d => String(d.id_pesanan) === String(id));
+  if (!x) return;
+  if (!confirm('Hapus pesanan ' + kodeDari(x) + '?')) return;
+
+  try {
+    // Hapus rincian layanannya dulu, baru pesanannya
+    for (const d of (x.detail_pesanan || [])) {
+      await api('/admin/detail-pesanan/' + idDetail(d), { method: 'DELETE' });
+    }
+    await api('/admin/pesanan/' + id, { method: 'DELETE' });
+  } catch (e) {
+    alert(e.message);
+  }
+  muat();   // segarkan tabel, berhasil maupun gagal sebagian
+}
+
+$('cari').addEventListener('input', gambar);
+muat();
 </script>
 @endpush

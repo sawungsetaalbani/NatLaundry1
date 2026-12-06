@@ -1,42 +1,68 @@
-@extends('layouts.admin')
+@extends('layouts.adminn')
 @section('title', 'Dashboard')
 
 @section('heading')
-  <h1 class="text-3xl text-brand"><span class="font-semibold">Dashboard</span> <span class="font-light">Pendapatan</span></h1>
+  <b>Dashboard</b> Pendapatan
 @endsection
+
+@push('styles')
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    corePlugins: { preflight: false },
+    theme: { extend: {
+      colors: { brand: { DEFAULT: '#2F5B8C', dark: '#274C78', light: '#4F94CD', soft: '#E3ECF6' } },
+    } },
+  };
+</script>
+<style>
+  :where(.dash) *, :where(.dash) ::before, :where(.dash) ::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
+  :where(.dash) h2, :where(.dash) h3, :where(.dash) p { margin: 0; font-size: inherit; }
+  :where(.dash) h2 { font-size: 1rem; }
+  :where(.dash) hr { border: 0; border-top: 1px dashed #cbd5e1; height: 0; }
+  :where(.dash) button, :where(.dash) select { font: inherit; color: inherit; margin: 0; cursor: pointer; }
+  :where(.dash) button { background: transparent; }
+  :where(.dash) table { border-collapse: collapse; width: 100%; }
+  :where(.dash) svg, :where(.dash) canvas { display: block; }
+  :where(.dash) a { text-decoration: none; }
+  .dash .hidden { display: none !important; }
+  .dash .lc { width: 14px; height: 14px; stroke-width: 2; }
+</style>
+@endpush
 
 @php
   $kartu = 'border border-brand-light/60 rounded-xl p-4 sm:p-5 relative bg-white min-w-0';
   $lingkar = 'absolute top-4 right-4 w-7 h-7 rounded-full bg-[#E3E9F2] text-brand-light flex items-center justify-center';
-  $ikonFilter = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>';
   $btnFilter = 'flex items-center gap-2 bg-[#DCE3EC] text-brand text-[11px] px-4 py-1.5 rounded-lg hover:opacity-90';
   $panelFilter = 'panel-filter hidden absolute right-0 mt-2 z-20 w-72 max-w-[calc(100vw-3rem)] bg-white border border-brand-light/60 rounded-xl shadow-lg p-4 sm:p-5';
 @endphp
 
 @section('content')
+<div class="dash">
+
 {{-- Kartu ringkasan --}}
 <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
   <div class="{{ $kartu }}">
-    <span class="{{ $lingkar }}"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2 10h10l2-7H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg></span>
+    <span class="{{ $lingkar }}"><i data-lucide="shopping-cart" class="lc"></i></span>
     <p class="text-xs text-brand pr-8">Pesanan Diproses</p>
     <p id="k-proses" class="mt-2 text-3xl font-bold text-brand">-</p>
     <p id="k-periode" class="text-[10px] text-brand-light text-right"></p>
   </div>
 
   <div class="{{ $kartu }}">
-    <span class="{{ $lingkar }}"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2"/></svg></span>
+    <span class="{{ $lingkar }}"><i data-lucide="users" class="lc"></i></span>
     <p class="text-xs text-brand pr-8">Pelanggan Aktif</p>
     <p id="k-pelanggan" class="mt-2 text-3xl font-bold text-brand">-</p>
   </div>
 
   <div class="{{ $kartu }}">
-    <span class="{{ $lingkar }}"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2"/></svg></span>
+    <span class="{{ $lingkar }}"><i data-lucide="wallet" class="lc"></i></span>
     <p class="text-xs text-brand pr-8">Total Pendapatan</p>
     <p id="k-total" class="mt-2 text-xl sm:text-2xl font-bold text-brand break-words">-</p>
   </div>
 
   <div class="{{ $kartu }}">
-    <span class="{{ $lingkar }}"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2"/></svg></span>
+    <span class="{{ $lingkar }}"><i data-lucide="calendar-days" class="lc"></i></span>
     <p id="k-label-bulan" class="text-xs text-brand pr-8">Pendapatan / Bulan</p>
     <p id="k-bulanan" class="mt-2 text-xl sm:text-2xl font-bold text-brand break-words">-</p>
   </div>
@@ -52,7 +78,7 @@
           <p id="sub-penjualan" class="text-[10px] text-brand-light uppercase"></p>
         </div>
         <div class="relative">
-          <button id="btn-filter-penjualan" type="button" class="{{ $btnFilter }}">{!! $ikonFilter !!} Filter data</button>
+          <button id="btn-filter-penjualan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
           <div id="panel-penjualan" class="{{ $panelFilter }}"></div>
         </div>
       </div>
@@ -67,7 +93,7 @@
           <p id="sub-pelanggan" class="text-[10px] text-brand-light uppercase"></p>
         </div>
         <div class="relative">
-          <button id="btn-filter-pelanggan" type="button" class="{{ $btnFilter }}">{!! $ikonFilter !!} Filter data</button>
+          <button id="btn-filter-pelanggan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
           <div id="panel-pelanggan" class="{{ $panelFilter }}"></div>
         </div>
       </div>
@@ -99,11 +125,15 @@
     </div>
   </div>
 </div>
+
+</div>{{-- /.dash --}}
 @endsection
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+// Dibungkus agar nama variabel tidak bentrok dengan api.js / admin.js
+(() => {
 const $ = (id) => document.getElementById(id);
 
 const BULAN_PENUH = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -114,7 +144,6 @@ const WARNA_PELANGGAN = ['#B5E0A0','#E3B5B5','#F5D9A0','#F2A0A0','#9EC5F0','#F5E
 const rpt = (n) => 'Rp. ' + Number(n || 0).toLocaleString('id-ID');
 // Sama seperti halaman Data Pesanan: kode tersimpan, atau turunan dari id bila kosong
 const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
-const tg = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '-');
 
 const sekarang = new Date();
 const tahunIni = sekarang.getFullYear();
@@ -127,7 +156,7 @@ function singkat(v) {
 }
 
 /* ================== KOMPONEN FILTER (popup "Filtering Data Grafik") ================== */
-const TAHUN_OPSI = Array.from({ length: 5 }, (_, i) => tahunIni - i); // 2026 ... 2022
+const TAHUN_OPSI = Array.from({ length: 5 }, (_, i) => tahunIni - i);
 const opsiTahun = (sel) => TAHUN_OPSI.map(t => `<option value="${t}" ${t == sel ? 'selected' : ''}>${t}</option>`).join('');
 const opsiBulan = (sel) => BULAN_PENUH.map((b, i) => `<option value="${i + 1}" ${i + 1 == sel ? 'selected' : ''}>${b}</option>`).join('');
 
@@ -355,5 +384,6 @@ async function muatPesanan() {
 
 muatRingkasan();
 muatPesanan();
+})();
 </script>
 @endpush
