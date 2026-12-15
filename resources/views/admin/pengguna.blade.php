@@ -32,6 +32,8 @@
     </tbody>
   </table>
 </section>
+
+@include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -70,11 +72,29 @@ async function muat() {
   } catch (e) { $('tbody').innerHTML = rowsKosong(5, esc(e.message)); }
 }
 
-async function hapus(id) {
-  if (!confirm('Hapus pelanggan ini?')) return;
-  try { await api('/admin/pengguna/' + id, { method: 'DELETE' }); }
-  catch (e) { alert(e.message); }
-  muat();
+// ===== Hapus: konfirmasi dulu =====
+function hapus(id) {
+  const x = daftar.find(d => String(d.id_pengguna) === String(id));
+  if (!x) return;
+
+  Notif.tampil('warning', 'Hapus Pelanggan?',
+    `Apakah data yakin ingin menghapus pelanggan "${x.nama_pengguna || '-'}" ?`,
+    {
+      tombol: 'Ya, Hapus',
+      tombolGaya: 'error',
+      batal: 'Batal',
+      aksi: () => prosesHapus(x),
+    });
+}
+
+async function prosesHapus(x) {
+  try {
+    await api('/admin/pengguna/' + x.id_pengguna, { method: 'DELETE' });
+    muat();
+    Notif.tampil('success', 'Berhasil Dihapus', `Pelanggan "${x.nama_pengguna || '-'}" berhasil dihapus.`, { otomatis: 1800 });
+  } catch (e) {
+    Notif.tampil('error', 'Gagal Menghapus', pesanError(e), { tombol: 'Oke' });
+  }
 }
 
 $('cari').addEventListener('input', gambar);

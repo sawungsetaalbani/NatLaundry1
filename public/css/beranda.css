@@ -11,7 +11,7 @@
 }
 
 .hero h1 {
-    font-size: 38px;
+    font-size: 39px;
     font-weight: 400;
     line-height: 1.25;
     letter-spacing: -1.5px;
@@ -24,7 +24,7 @@
 .hero p {
     max-width: 450px;
     margin: 16px 0 24px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.6;
     color: var(--sky);
 }
@@ -34,7 +34,7 @@
     align-items: center;
     gap: 40px;
     padding-top: 30px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .btn {
@@ -44,7 +44,7 @@
     background: var(--blue);
     color: #fff;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -65,7 +65,7 @@
 
 .btn.sm {
     padding: 5px 12px;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .join-link {
@@ -74,7 +74,7 @@
     align-items: center;
     gap: 14px;
     color: var(--sky);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     white-space: nowrap;
 }
@@ -122,27 +122,46 @@
 
 
 /* =========================
-   FITUR
+   FITUR (MARQUEE)
 ========================= */
 
 .features {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
+    overflow: hidden;
     margin: 16px 0 56px;
+    padding: 2px 0;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.features-track {
+    display: flex;
+    width: max-content;
+    animation: fiturGeser 35s linear infinite;
+}
+
+.features:hover .features-track {
+    animation-play-state: paused;
+}
+
+.features-group {
+    display: flex;
+    flex-shrink: 0;
 }
 
 .feature {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 12px;
-    padding: 18px 20px;
+    margin-right: 12px;
+    padding: 18px 24px;
     border: 1px dashed var(--sky);
     border-radius: 10px;
     color: var(--sky);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     line-height: 1.3;
+    white-space: nowrap;
 }
 
 .feature i,
@@ -152,6 +171,17 @@
     flex-shrink: 0;
     color: var(--blue);
     stroke-width: 1.8;
+}
+
+@keyframes fiturGeser {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+}
+
+/* Pengguna yang mematikan animasi di perangkatnya: tampil statis, bisa digeser manual */
+@media (prefers-reduced-motion: reduce) {
+    .features { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+    .features-track { animation: none; }
 }
 
 
@@ -168,14 +198,14 @@
 }
 
 .sec-head h2 {
-    font-size: 24px;
+    font-size: 25px;
     font-weight: 600;
     letter-spacing: -1.5px;
 }
 
 .sec-head p {
     margin-top: 2px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--sky);
 }
 
@@ -233,7 +263,7 @@
     border-radius: 12px 0 0 12px;
     background: var(--blue);
     color: #fff;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -242,7 +272,7 @@
     flex: 1;
     padding: 16px 18px 16px 36px;
     list-style: disc;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.9;
 }
 
@@ -287,13 +317,13 @@
 
 .step h4 {
     margin-bottom: 8px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
 .step p {
     color: var(--sky);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
 }
 
@@ -302,7 +332,7 @@
     align-items: center;
     justify-content: center;
     color: var(--blue);
-    font-size: 16px;
+    font-size: 17px;
 }
 
 
@@ -330,13 +360,13 @@
 }
 
 .visit-col-left h2 {
-    font-size: 24px;
+    font-size: 25px;
     font-weight: 600;
 }
 
 .visit-col-left p {
     margin: 2px 0 20px;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .visit-col-right {
@@ -350,7 +380,7 @@
     border-radius: 10px;
     background: #fff;
     color: var(--blue);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .hours {
@@ -358,7 +388,7 @@
     grid-template-columns: auto 1fr;
     gap: 4px 32px;
     margin-top: 10px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
 }
 
@@ -368,7 +398,7 @@
     gap: 15px;
     margin-top: 40px;
     color: #fff;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .contact .ic {
@@ -453,13 +483,13 @@
 
 .modal-box h3 {
     margin-bottom: 14px;
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .modal-box table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .modal-box th {
@@ -492,10 +522,6 @@
         grid-template-columns: 1fr;
     }
 
-    .features {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
     .cards {
         grid-template-columns: 1fr;
     }
@@ -509,7 +535,7 @@
     }
 
     .hero h1 {
-        font-size: 26px;
+        font-size: 27px;
     }
 
     .sec-head {
@@ -536,7 +562,7 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        font-size: 13px;
+        font-size: 14px;
     }
 
     .join-icon {
@@ -594,7 +620,7 @@
 @media (max-width: 480px) {
     .join-link {
         gap: 8px;
-        font-size: 14px;
+        font-size: 15px;
     }
 
     .join-icon {
@@ -621,7 +647,7 @@
 }
 
 .tracking-heading h2 {
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 600;
     letter-spacing: -1px;
     color: var(--blue);
@@ -629,7 +655,7 @@
 
 .tracking-heading p {
     margin-top: 4px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--sky);
 }
 
@@ -654,7 +680,7 @@
     background: #fff;
     color: var(--blue);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     text-transform: uppercase;
 }
 
@@ -677,7 +703,7 @@
     background: var(--join-bg);
     color: var(--blue);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -703,7 +729,7 @@
 /* pesan error redeem */
 .tracking-error {
     margin-top: 14px;
-    font-size: 12px;
+    font-size: 13px;
     color: var(--danger);
 }
 
@@ -714,7 +740,7 @@
 /* teks "Memuat layanan..." / error layanan */
 .loading-text {
     grid-column: 1 / -1;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--sky);
 }
 

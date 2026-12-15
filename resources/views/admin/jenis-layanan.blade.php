@@ -8,7 +8,6 @@
         <h2>Tambah Layanan</h2>
         <p>Jenis Layanan</p>
         <input type="text" id="jenis" placeholder="Masukkan jenis layanan laundry" autocomplete="off">
-        <p id="error-tambah" class="form-error" hidden></p>
         <div class="btn-row"><button type="submit" id="btn-tambah" class="btn lg"><i data-lucide="plus"></i>Simpan Data</button></div>
       </form>
 
@@ -47,7 +46,6 @@
                     <label for="jenis-baru">Jenis Layanan Baru</label>
                     <input type="text" id="jenis-baru" placeholder="Masukkan jenis layanan baru" autocomplete="off">
                 </div>
-                <p id="error-ubah" class="form-error" hidden></p>
 
                 <div class="edit-actions">
                     <button type="submit" id="btn-ubah" class="btn lg">Ubah Data</button>
@@ -55,6 +53,8 @@
             </form>
         </div>
     </div>
+
+    @include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -66,12 +66,7 @@ const kosong = (teks) => `<tr><td colspan="3" class="c">${teks}</td></tr>`;
 let daftar = [];
 let editId = null;
 
-const tampilError = (el, e) => {
-    el.textContent = e.errors ? Object.values(e.errors).flat().join(' ') : e.message;
-    el.hidden = false;
-};
-const sembunyiError = (el) => { el.hidden = true; };
-
+// ---- tabel (dengan pencarian) ----
 function gambar() {
     const kata = $('cari').value.trim().toLowerCase();
     const hasil = daftar.filter(x => String(x.nama_jenis).toLowerCase().includes(kata));
@@ -102,66 +97,85 @@ async function muat() {
     }
 }
 
+// ---- tambah ----
 $('form-tambah').addEventListener('submit', async (e) => {
     e.preventDefault();
-    sembunyiError($('error-tambah'));
 
     const nama = $('jenis').value.trim();
-    if (!nama) { tampilError($('error-tambah'), new Error('Jenis layanan wajib diisi.')); return; }
+    if (!nama) return peringatan('Jenis layanan wajib diisi.', 'jenis');
 
     $('btn-tambah').disabled = true;
     try {
         await api('/admin/jenis-layanan', { method: 'POST', body: { nama_jenis: nama } });
         $('jenis').value = '';
         muat();
+        Notif.tampil('success', 'Berhasil Disimpan!',
+            `Jenis layanan "${nama}" berhasil ditambahkan.`, { otomatis: 1800 });
     } catch (ex) {
-        tampilError($('error-tambah'), ex);
+        Notif.tampil('error', 'Gagal Menyimpan', pesanError(ex), { tombol: 'Coba Lagi' });
     }
     $('btn-tambah').disabled = false;
 });
 
-$('tabel').addEventListener('click', async (e) => {
+// ---- klik tombol ubah / hapus di tabel ----
+$('tabel').addEventListener('click', (e) => {
     const bUbah = e.target.closest('[data-ubah]');
     const bHapus = e.target.closest('[data-hapus]');
 
+    // buka popup ubah (popup dari FE)
     if (bUbah) {
         const x = daftar.find(d => String(d.id_jenis) === bUbah.dataset.ubah);
         if (!x) return;
         editId = x.id_jenis;
         $('jenis-lama').textContent = x.nama_jenis;
         $('jenis-baru').value = '';
-        sembunyiError($('error-ubah'));
         $('open-edit').checked = true;
         $('jenis-baru').focus();
     }
 
+    // konfirmasi hapus dulu
     if (bHapus) {
         const x = daftar.find(d => String(d.id_jenis) === bHapus.dataset.hapus);
-        if (!confirm(`Hapus jenis layanan ${x ? x.nama_jenis : 'ini'}?`)) return;
-        try {
-            await api('/admin/jenis-layanan/' + bHapus.dataset.hapus, { method: 'DELETE' });
-            muat();
-        } catch (err) {
-            alert(err.message);
-        }
+        if (!x) return;
+
+        Notif.tampil('warning', 'Hapus Jenis Layanan?',
+            `Jenis layanan "${x.nama_jenis}" akan dihapus dan tidak bisa dikembalikan.`, {
+            tombol: 'Ya, Hapus',
+            tombolGaya: 'error',
+            batal: 'Batal',
+            aksi: () => prosesHapus(x),
+        });
     }
 });
 
+async function prosesHapus(x) {
+    try {
+        await api('/admin/jenis-layanan/' + x.id_jenis, { method: 'DELETE' });
+        muat();
+        Notif.tampil('success', 'Berhasil Dihapus!',
+            `Jenis layanan "${x.nama_jenis}" berhasil dihapus.`, { otomatis: 1800 });
+    } catch (ex) {
+        Notif.tampil('error', 'Gagal Menghapus', pesanError(ex), { tombol: 'Oke' });
+    }
+}
+
+// ---- simpan perubahan ----
 $('form-ubah').addEventListener('submit', async (e) => {
     e.preventDefault();
-    sembunyiError($('error-ubah'));
 
     const nama = $('jenis-baru').value.trim();
-    if (!nama) { tampilError($('error-ubah'), new Error('Jenis layanan baru wajib diisi.')); return; }
+    if (!nama) return peringatan('Jenis layanan baru wajib diisi.', 'jenis-baru');
 
     $('btn-ubah').disabled = true;
     try {
         await api('/admin/jenis-layanan/' + editId, { method: 'PUT', body: { nama_jenis: nama } });
-        $('open-edit').checked = false;         // tutup popup
+        $('open-edit').checked = false;
         editId = null;
         muat();
+        Notif.tampil('success', 'Berhasil Diubah!',
+            `Jenis layanan berhasil diubah menjadi "${nama}".`, { otomatis: 1800 });
     } catch (ex) {
-        tampilError($('error-ubah'), ex);
+        Notif.tampil('error', 'Gagal Mengubah', pesanError(ex), { tombol: 'Coba Lagi' });
     }
     $('btn-ubah').disabled = false;
 });

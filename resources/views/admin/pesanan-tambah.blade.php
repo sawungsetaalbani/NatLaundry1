@@ -21,8 +21,37 @@
   .blok-diskon .ket { display: block; font-size: 11px; font-style: italic; color: #4F8DB8; }
   .blok-diskon .input-unit { width: 190px; }
   .blok-diskon .input-unit input:disabled { opacity: .6; }
-  .summary .diskon-info { display: block; font-size: 11px; color: #4F8DB8; }
-  .alert-error { margin-top: 14px; font-size: 13px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
+
+  /* Total + info diskon sebaris (diskon di samping angka total, warna merah) */
+  .summary .t .total-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .summary .t .total-row .diskon-info { display: inline; font-size: 12px; font-weight: 600; color: #dc2626; }
+
+  /* ===== Popup notifikasi (data belum lengkap / gagal / berhasil) ===== */
+  .np { position: fixed; inset: 0; z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 55, .55); }
+  .np.show { display: flex; }
+  .np-box { width: 100%; max-width: 360px; padding: 28px 24px 24px; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 12px 32px rgba(49, 91, 140, .25); }
+  .np-box.pop   { animation: npPop .3s ease; }
+  .np-box.shake { animation: npShake .4s ease; }
+  .np-icon { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .np-icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .np-icon.success { background: #e3f4ea; color: #2e8b57; }
+  .np-icon.error   { background: #fbe9e7; color: #c0392b; }
+  .np-icon.warning { background: #fff4d6; color: #b7791f; }
+  .np-title { font-size: 17px; font-weight: 600; color: #315B8C; }
+  .np-text  { margin-top: 6px; font-size: 13px; line-height: 1.6; color: #4D8DBA; }
+  .np-bar { display: none; height: 4px; margin-top: 18px; border-radius: 4px; background: #e3ecf6; overflow: hidden; }
+  .np-bar.show { display: block; }
+  .np-bar span { display: block; width: 0; height: 100%; background: #2e8b57; animation: npBar 1.6s linear forwards; }
+  .np-btn { display: none; width: 100%; margin-top: 20px; padding: 11px 16px; border: 0; border-radius: 10px; background: #315B8C; color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .np-btn.show { display: block; }
+  .np-btn:hover { background: #244a78; }
+  .np-btn.error { background: #c0392b; }
+  .np-btn.error:hover { background: #a53125; }
+  .np-btn.warning { background: #b7791f; }
+  .np-btn.warning:hover { background: #9a6518; }
+  @keyframes npPop   { 0% { transform: scale(.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes npShake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  @keyframes npBar   { from { width: 0; } to { width: 100%; } }
 </style>
 @endpush
 
@@ -80,7 +109,7 @@
 
   {{-- Diskon loyalitas: hanya muncul jika pelanggan sudah mencapai kelipatan 10 pesanan --}}
   <div id="blok-diskon" class="blok-diskon hidden">
-    <div class="baris">
+    <div class="baris" style="margin-bottom: 40px;">
       <label class="cek">
         <input id="pakai-diskon" type="checkbox">
         <span>
@@ -119,16 +148,27 @@
   <div class="summary">
     <div class="t">
       <small>TOTAL BIAYA LAUNDRY</small>
-      <small id="info-diskon" class="diskon-info hidden"></small>
-      <b id="total">Rp. 0</b>
+      <div class="total-row">
+        <b id="total">Rp. 0</b>
+        <small id="info-diskon" class="diskon-info hidden"></small>
+      </div>
     </div>
     <div class="btns">
       <button type="submit" id="btn" class="btn lg">Simpan Data</button>
     </div>
   </div>
-
-  <p id="error" class="alert-error hidden" role="alert"></p>
 </form>
+
+{{-- POPUP NOTIFIKASI --}}
+<div id="np" class="np" role="dialog" aria-modal="true" aria-labelledby="np-title">
+  <div id="np-box" class="np-box">
+    <div id="np-icon" class="np-icon"></div>
+    <h2 id="np-title" class="np-title"></h2>
+    <p id="np-text" class="np-text"></p>
+    <div id="np-bar" class="np-bar"><span></span></div>
+    <button type="button" id="np-btn" class="np-btn"></button>
+  </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -138,17 +178,67 @@ let layananList = [];
 let jenisMap = {};
 let items = []; // { id_layanan, qty }
 
-/* ===== Diskon loyalitas =====
-   Diskon bisa dipakai bila jumlah pesanan pelanggan sebelumnya adalah kelipatan
-   KELIPATAN_DISKON (10, 20, 30, ...), jadi pesanan ini adalah yang ke-11, 21, dst.
-   Ubah angka ini bila aturannya berbeda. */
+
 const KELIPATAN_DISKON = 10;
 let jumlahPesanan = {}; // id_pengguna -> jumlah pesanan yang sudah ada
 
-/* ===== Kode redeem otomatis (8 karakter, tanpa 0/O/1/I agar mudah dibaca) =====
-   Catatan: variabelnya dinamai kodeBaru, BUKAN kodePesanan, karena kodePesanan
-   sudah dipakai sebagai fungsi global (layout) di halaman lain. Memakai nama yang
-   sama dengan `let` membuat seluruh script error dan kode tidak muncul. */
+/* ===== Popup notifikasi ===== */
+const Notif = (() => {
+  const root = $('np'), box = $('np-box'), ikon = $('np-icon');
+  const judul = $('np-title'), teks = $('np-text'), bar = $('np-bar'), btn = $('np-btn');
+
+  const IKON = {
+    success: '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>',
+    error:   '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    warning: '<svg viewBox="0 0 24 24"><path d="M12 6v8m0 4h.01"/></svg>',
+  };
+
+  let kunci = false;      // popup sukses tidak boleh ditutup
+  let aksiTutup = null;
+
+  function tutup() { root.classList.remove('show'); }
+
+  // opsi: { tombol, aksi, bar, kunci }
+  function tampil(tipe, judulTeks, isi, { tombol = '', aksi = null, bar: pakaiBar = false, kunci: kunciPopup = false } = {}) {
+    kunci = kunciPopup;
+    aksiTutup = () => { tutup(); if (aksi) aksi(); };
+
+    ikon.className = 'np-icon ' + tipe;
+    ikon.innerHTML = IKON[tipe];
+    judul.textContent = judulTeks;
+    teks.textContent = isi;
+
+    bar.classList.toggle('show', pakaiBar);
+
+    btn.className = 'np-btn ' + tipe + (tombol ? ' show' : '');
+    btn.textContent = tombol;
+    btn.onclick = aksiTutup;
+
+    box.classList.remove('pop', 'shake');
+    void box.offsetWidth;   // restart animasi
+    box.classList.add(tipe === 'success' ? 'pop' : 'shake');
+
+    root.classList.add('show');
+    if (tombol) btn.focus();
+  }
+
+  root.addEventListener('click', (e) => { if (e.target === root && !kunci) aksiTutup(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && root.classList.contains('show') && !kunci) aksiTutup();
+  });
+
+  return { tampil, tutup };
+})();
+
+// pesan dari API (validasi atau umum)
+const pesanError = (e) =>
+  e.errors ? Object.values(e.errors).flat().join(' ') : (e.message || 'Terjadi kesalahan, coba lagi.');
+
+// peringatan: data belum lengkap, lalu fokus ke kolom yang kurang
+const peringatan = (teks, fokus) =>
+  Notif.tampil('warning', 'Data Belum Lengkap', teks, { tombol: 'Oke', aksi: () => fokus && $(fokus).focus() });
+
+/* ===== Kode pesanan otomatis ===== */
 const HURUF_KODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function buatKode() {
   const acak = new Uint32Array(8);
@@ -187,7 +277,7 @@ const labelLayanan = (l) => {
       api('/layanan'),
       api('/admin/pengguna'),
       api('/jenis-layanan').catch(() => null),
-      api('/admin/pesanan').catch(() => null), // untuk menghitung jumlah pesanan tiap pelanggan
+      api('/admin/pesanan').catch(() => null),
     ]);
     layananList = daftarDari(l);
     daftarDari(j).forEach(x => { jenisMap[x.id_jenis] = x.nama_jenis; });
@@ -200,10 +290,11 @@ const labelLayanan = (l) => {
       daftarDari(p).filter(u => u.role === 'pelanggan')
        .map(u => `<option value="${u.id_pengguna}">${esc(u.nama_pengguna)}</option>`).join('');
 
-    // jenisMap sudah terisi di atas, jadi label jenis layanan pasti muncul
     $('layanan').innerHTML = '<option value="" disabled selected>Pilih layanan laundry</option>' +
       layananList.map(x => `<option value="${x.id_layanan}">${esc(labelLayanan(x))}</option>`).join('');
-  } catch (e) { showError($('error'), e); }
+  } catch (e) {
+    Notif.tampil('error', 'Gagal Memuat Data', pesanError(e), { tombol: 'Oke' });
+  }
 })();
 
 $('layanan').addEventListener('change', () => {
@@ -241,14 +332,12 @@ $('persen').addEventListener('input', () => {
   gambar();
 });
 
-// Persen diskon yang berlaku saat ini (0 bila tidak dipakai)
 function persenDiskon() {
   if (!$('pakai-diskon').checked) return 0;
   const v = parseFloat($('persen').value);
   return v > 0 ? Math.min(v, 100) : 0;
 }
 
-// Subtotal semua layanan, lalu total setelah diskon
 function hitungTotal() {
   const sub = items.reduce((t, it) => {
     const l = cari(it.id_layanan) || {};
@@ -289,15 +378,14 @@ function gambar() {
     info.classList.add('hidden');
   }
 
-  lucide.createIcons();   // gambar ulang ikon setelah tabel diisi
+  lucide.createIcons();
 }
 
 function tambahItem() {
-  hideError($('error'));
   const id = $('layanan').value;
   const qty = parseFloat($('berat').value);
-  if (!id) return showError($('error'), new Error('Pilih layanan terlebih dahulu.'));
-  if (!(qty > 0)) return showError($('error'), new Error('Berat / jumlah harus lebih dari nol.'));
+  if (!id) return peringatan('Pilih layanan terlebih dahulu.', 'layanan');
+  if (!(qty > 0)) return peringatan('Berat / jumlah harus lebih dari nol.', 'berat');
 
   const ada = items.find(it => String(it.id_layanan) === String(id));
   if (ada) ada.qty = Math.round((ada.qty + qty) * 100) / 100;
@@ -317,14 +405,15 @@ $('berat').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preve
 
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  hideError($('error'));
 
   const idPengguna = $('pelanggan').value;
   const bayar = $('bayar').value;
-  if (!idPengguna || !bayar) return showError($('error'), new Error('Pilih nama pelanggan dan status pembayaran.'));
-  if (!items.length) return showError($('error'), new Error('Tambahkan minimal satu layanan.'));
+
+  if (!idPengguna) return peringatan('Pilih nama pelanggan terlebih dahulu.', 'pelanggan');
+  if (!bayar)      return peringatan('Pilih status pembayaran terlebih dahulu.', 'bayar');
+  if (!items.length) return peringatan('Tambahkan minimal satu layanan ke daftar pesanan.', 'layanan');
   if ($('pakai-diskon').checked && !(persenDiskon() > 0)) {
-    return showError($('error'), new Error('Isi besar diskon (1 - 100%) atau hilangkan centang diskon.'));
+    return peringatan('Isi besar diskon (1 - 100%) atau hilangkan centang diskon.', 'persen');
   }
 
   const { p, akhir } = hitungTotal();
@@ -348,21 +437,26 @@ $('form').addEventListener('submit', async (e) => {
       } });
     }
 
-    // API menghitung total dari rincian layanan (tanpa diskon).
-    // Bila diskon dipakai, total pesanan dikoreksi setelah semua rincian tersimpan.
     if (p > 0) {
       await api('/admin/pesanan/' + idPesanan, { method: 'PUT', body: { total_harga: akhir } });
     }
 
-    location.href = '/admin/pesanan';
+    // Berhasil: popup terkunci, lalu pindah ke daftar pesanan
+    Notif.tampil('success', 'Pesanan Berhasil Disimpan!',
+      `Pesanan ${kodeBaru} berhasil ditambahkan. Mengalihkan ke data pesanan...`,
+      { bar: true, kunci: true });
+    setTimeout(() => { location.href = '/admin/pesanan'; }, 1600);   // tombol Simpan tetap nonaktif
+
   } catch (ex) {
     if (idPesanan) { try { await api('/admin/pesanan/' + idPesanan, { method: 'DELETE' }); } catch {} }
+
     // kode bentrok dengan pesanan lain -> buat kode baru, admin tinggal klik simpan lagi
     if (ex.status === 422 && ex.errors?.kode_pesanan) {
       kodeBaru = buatKode();
       $('kode').textContent = kodeBaru;
     }
-    showError($('error'), ex);
+
+    Notif.tampil('error', 'Gagal Menyimpan', pesanError(ex), { tombol: 'Coba Lagi' });
     $('btn').disabled = false;
   }
 });

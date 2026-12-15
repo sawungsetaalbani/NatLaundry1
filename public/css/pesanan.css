@@ -17,8 +17,9 @@
 .order .sub { font-size:10px; opacity:.85; margin-top:2px; }
 .badge { background:#fff; color:var(--sky); font-size:10px; font-weight:600; padding:6px 17px; border-radius:15px; }
 .line { display:flex; justify-content:space-between; margin-top:12px; padding-bottom:8px; border-bottom:1px dashed rgba(255,255,255,.5); font-weight:600; }
-.lunas { color:#7dffa0; }
-.belum { color:#ff8a80; }
+/* Status pembayaran */
+.order .line .lunas { color: #4ade80; }   /* hijau */
+.order .line .belum { color: #ff8a8a; }   /* merah */
 .detail { display:grid; grid-template-columns:auto 1fr; gap:4px 40px; margin-top:10px; padding-bottom:8px; border-bottom:1px dashed rgba(255,255,255,.5); }
 .detail span:nth-child(odd) { opacity:.85; }
 .detail span:nth-child(even) { font-weight:600; }

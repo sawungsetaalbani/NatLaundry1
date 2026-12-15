@@ -34,6 +34,8 @@
     </tbody>
   </table>
 </section>
+
+@include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -41,34 +43,42 @@
 const $ = (id) => document.getElementById(id);
 let daftar = [];
 
-// Kode yang dipakai di seluruh halaman: kode tersimpan, atau turunan dari id bila kosong
 const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
-
-// Huruf besar aman untuk ditampilkan (nilai kosong -> '')
 const kapital = (s) => esc(String(s || '').toUpperCase());
 
-// Kelas warna status: merah bila pesanan batal atau pembayaran belum lunas
-const kelasStatus = (x) => {
-  const bayar = String(x.status_pembayaran || '');
-  const pesan = String(x.status_pesanan || '');
-  return (/batal/i.test(pesan) || /belum/i.test(bayar)) ? 'st red' : 'st';
+// ===== Warna status =====
+const warnaPesanan = (s) => {
+  const t = String(s || '');
+  if (/selesai/i.test(t)) return 's-hijau';
+  if (/batal/i.test(t))   return 's-merah';
+  return 's-kuning';
 };
 
-// ===== Jenis layanan (id_jenis -> nama_jenis) untuk pesan WhatsApp =====
-const WEBSITE = 'https://natlaundry.netlify.app/beranda';   // alamat website yang ditampilkan di pesan
+const warnaBayar = (s) => {
+  const t = String(s || '');
+  return (/lunas/i.test(t) && !/belum/i.test(t)) ? 's-hijau' : 's-merah';
+};
+
+const barisStatus = (x) => `
+  <div class="st">
+    <span class="${warnaPesanan(x.status_pesanan)}">${kapital(x.status_pesanan)}</span>
+    <span class="pisah">|</span>
+    <span class="${warnaBayar(x.status_pembayaran)}">${kapital(x.status_pembayaran)}</span>
+  </div>`;
+
+const WEBSITE = 'https://natlaundry.netlify.app/beranda';
 let JENIS = {};
 
 async function muatJenis() {
   try {
     const res = await api('/jenis-layanan');
     (res.data || []).forEach(j => { JENIS[j.id_jenis] = j.nama_jenis; });
-  } catch (e) { /* kalau gagal, pesan WA tetap jalan tanpa nama jenis */ }
+  } catch (e) { }
 }
 
-// ===== Tautan WhatsApp ke pelanggan berisi struk pesanan =====
 function linkWa(x) {
   let no = String(x.pengguna?.no_telpon || '').replace(/\D/g, '');
-  if (!no) return null; // pelanggan tanpa nomor telepon
+  if (!no) return null;
   if (no.startsWith('0')) no = '62' + no.slice(1);
   else if (!no.startsWith('62')) no = '62' + no;
 
@@ -147,7 +157,7 @@ function gambar() {
       </td>
       <td>
         ${dts.map(d => `<div>${esc(d.layanan?.nama_layanan || '-')} - ${esc(d.layanan?.tipe || '')}</div>`).join('') || '<div>-</div>'}
-        <div class="${kelasStatus(x)}">${kapital(x.status_pesanan)} | ${kapital(x.status_pembayaran)}</div>
+        ${barisStatus(x)}
       </td>
       <td class="c">
         ${dts.map(d => `<div>${angka(d.kuantitas)} ${esc(d.layanan?.satuan || '')}</div>`).join('') || '-'}
@@ -156,7 +166,7 @@ function gambar() {
     </tr>`;
   }).join('') || rowsKosong(7, 'Belum ada pesanan.');
 
-  lucide.createIcons();   // gambar ulang ikon setelah tabel diisi
+  lucide.createIcons();
 }
 
 // ===== Ambil data =====
@@ -171,22 +181,35 @@ async function muat() {
   }
 }
 
-// ===== Hapus pesanan =====
-async function hapus(id) {
+// ===== Hapus pesanan: konfirmasi dulu =====
+function hapus(id) {
   const x = daftar.find(d => String(d.id_pesanan) === String(id));
   if (!x) return;
-  if (!confirm('Hapus pesanan ' + kodeDari(x) + '?')) return;
 
+  Notif.tampil('warning', 'Hapus Pesanan?',
+    `Pesanan ${kodeDari(x)} atas nama ${x.pengguna?.nama_pengguna || '-'} akan dihapus beserta seluruh rincian layanannya, dan tidak bisa dikembalikan.`,
+    {
+      tombol: 'Ya, Hapus',
+      tombolGaya: 'error',
+      batal: 'Batal',
+      aksi: () => prosesHapus(x),
+    });
+}
+
+async function prosesHapus(x) {
   try {
     // Hapus rincian layanannya dulu, baru pesanannya
     for (const d of (x.detail_pesanan || [])) {
       await api('/admin/detail-pesanan/' + idDetail(d), { method: 'DELETE' });
     }
-    await api('/admin/pesanan/' + id, { method: 'DELETE' });
+    await api('/admin/pesanan/' + x.id_pesanan, { method: 'DELETE' });
+
+    muat();
+    Notif.tampil('success', 'Berhasil Dihapus', `Pesanan ${kodeDari(x)} berhasil dihapus.`, { otomatis: 1800 });
   } catch (e) {
-    alert(e.message);
+    muat();  
+    Notif.tampil('error', 'Gagal Menghapus', pesanError(e), { tombol: 'Oke' });
   }
-  muat();   // segarkan tabel, berhasil maupun gagal sebagian
 }
 
 $('cari').addEventListener('input', gambar);

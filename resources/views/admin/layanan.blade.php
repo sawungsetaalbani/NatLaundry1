@@ -34,6 +34,8 @@
     </tbody>
   </table>
 </section>
+
+@include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -74,10 +76,29 @@ async function muat() {
   } catch (e) { $('tbody').innerHTML = rowsKosong(7, esc(e.message)); }
 }
 
-async function hapus(id) {
-  if (!confirm('Hapus layanan ini?')) return;
-  try { await api('/admin/layanan/' + id, { method: 'DELETE' }); muat(); }
-  catch (e) { alert(e.message); }
+// ===== Hapus: konfirmasi dulu =====
+function hapus(id) {
+  const x = daftar.find(d => String(d.id_layanan) === String(id));
+  if (!x) return;
+
+  Notif.tampil('warning', 'Hapus Layanan?',
+    `Apakah data yakin ingin menghapus layanan "${x.nama_layanan}"${x.tipe ? ' (' + x.tipe + ')' : ''} ?`,
+    {
+      tombol: 'Ya, Hapus',
+      tombolGaya: 'error',
+      batal: 'Batal',
+      aksi: () => prosesHapus(x),
+    });
+}
+
+async function prosesHapus(x) {
+  try {
+    await api('/admin/layanan/' + x.id_layanan, { method: 'DELETE' });
+    muat();
+    Notif.tampil('success', 'Berhasil Dihapus', `Layanan "${x.nama_layanan}" berhasil dihapus.`, { otomatis: 1800 });
+  } catch (e) {
+    Notif.tampil('error', 'Gagal Menghapus', pesanError(e), { tombol: 'Oke' });
+  }
 }
 
 $('cari').addEventListener('input', gambar);

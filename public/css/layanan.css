@@ -1,8 +1,7 @@
-
 /* HALAMAN DAFTAR LAYANAN */
 .page-title {
     text-align: center;
-    font-size: 38px;
+    font-size: 39px;
     font-weight: 400;
     margin: 40px 0 36px;
     letter-spacing: -1.5px;
@@ -23,10 +22,10 @@
     align-items: flex-start;
     margin-bottom: 22px;
 }
-.cat-head .ic { font-size: 22px; line-height: 1; margin-top: 2px; }
+.cat-head .ic { font-size: 23px; line-height: 1; margin-top: 2px; }
 .cat-head img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
-.cat-head h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.8px; }
-.cat-head p { font-size: 13px; margin-top: 4px; max-width: 500px; line-height: 1.6; color: var(--sky); }
+.cat-head h2 { font-size: 25px; font-weight: 600; letter-spacing: -0.8px; }
+.cat-head p { font-size: 14px; margin-top: 4px; max-width: 500px; line-height: 1.6; color: var(--sky); }
 
 /* SLIDER */
 .row { display: flex; align-items: center; gap: 16px; }
@@ -80,45 +79,44 @@
     right: 0;
     background: var(--blue);
     color: #fff;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     padding: 7px 13px;
     border-radius: 0 13px 0 12px;
     white-space: nowrap;
 }
-.tag.express { background: var(--sky); }
-.item h3 { font-size: 15px; font-weight: 700; line-height: 1.5; margin-bottom: 20px; color: var(--blue); }
+.item h3 { font-size: 16px; font-weight: 700; line-height: 1.5; margin-bottom: 20px; color: var(--blue); }
 .price {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 6px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--sky);
 }
-.price b { font-size: 16px; color: var(--blue); font-weight: 700; }
-.price b small { font-weight: 400; font-size: 11px; }
+.price b { font-size: 17px; color: var(--blue); font-weight: 700; }
+.price b small { font-weight: 400; font-size: 12px; }
 
 /* TABLET */
 @media (max-width: 900px) {
-    .page-title { font-size: 30px; }
-    .cat-head h2 { font-size: 22px; }
+    .page-title { font-size: 31px; }
+    .cat-head h2 { font-size: 23px; }
     .row { gap: 12px; }
     .items { gap: 16px; }
     .item { flex-basis: calc((100% - 16px) / 2); padding: 46px 16px 18px; }
-    .item h3 { font-size: 14px; }
-    .price b { font-size: 15px; }
+    .item h3 { font-size: 15px; }
+    .price b { font-size: 16px; }
 }
 
 /* HP: 1 CARD PER SLIDE */
 @media (max-width: 560px) {
-    .page-title { font-size: 30px; margin: 40px 0; }
+    .page-title { font-size: 31px; margin: 40px 0; }
     .category { margin-bottom: 36px; }
     .cat-head { gap: 10px; margin-bottom: 18px; }
     .cat-head img { width: 40px; height: 40px; }
-    .cat-head h2 { font-size: 20px; }
-    .cat-head p { font-size: 12px; }
+    .cat-head h2 { font-size: 21px; }
+    .cat-head p { font-size: 13px; }
 
     .row { gap: 10px; }
     .arrows { gap: 10px; }
@@ -149,15 +147,15 @@
         scroll-snap-stop: always;
     }
 
-    .item h3 { font-size: 14px; margin-bottom: 18px; }
-    .price { font-size: 10px; }
-    .price b { font-size: 15px; }
-    .price b small { font-size: 10px; }
-    .tag { font-size: 9px; padding: 6px 11px; }
+    .item h3 { font-size: 15px; margin-bottom: 18px; }
+    .price { font-size: 11px; }
+    .price b { font-size: 16px; }
+    .price b small { font-size: 11px; }
+    .tag { font-size: 10px; padding: 6px 11px; }
 }
 
 .state-msg {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--sky);
     text-align: center;
 }

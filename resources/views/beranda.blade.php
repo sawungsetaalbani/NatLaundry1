@@ -28,27 +28,30 @@
         </div>
     </section>
 
-    {{-- FITUR --}}
-    <section class="features">
-        <div class="feature">
-            <i data-lucide="washing-machine"></i>
-            <span>1 Mesin<br>1 Pelanggan</span>
-        </div>
-        <div class="feature">
-            <i data-lucide="hand"></i>
-            <span>Request Cuci<br>Manual</span>
-        </div>
-        <div class="feature">
-            <i data-lucide="wind"></i>
-            <span>Menggunakan<br>Setrika Uap</span>
-        </div>
-        <div class="feature">
-            <i data-lucide="shirt"></i>
-            <span>Pakaian Rapi<br>& Wangi</span>
-        </div>
-        <div class="feature">
-            <i data-lucide="truck"></i>
-            <span>Free Delivery<br>Radius 3km</span>
+    {{-- FITUR (marquee) --}}
+    @php
+        $fitur = [
+            ['washing-machine', '1 Mesin',       '1 Pelanggan'],
+            ['hand',            'Request Cuci',  'Manual'],
+            ['wind',            'Menggunakan',   'Setrika Uap'],
+            ['shirt',           'Pakaian Rapi',  '& Wangi'],
+            ['truck',           'Free Delivery', 'Radius 3km'],
+        ];
+    @endphp
+    <section class="features" aria-label="Keunggulan NAT Laundry">
+        <div class="features-track">
+            @for ($g = 0; $g < 2; $g++)
+                <div class="features-group" @if ($g) aria-hidden="true" @endif>
+                    @for ($r = 0; $r < 2; $r++)
+                        @foreach ($fitur as [$ikon, $baris1, $baris2])
+                            <div class="feature">
+                                <i data-lucide="{{ $ikon }}"></i>
+                                <span>{{ $baris1 }}<br>{{ $baris2 }}</span>
+                            </div>
+                        @endforeach
+                    @endfor
+                </div>
+            @endfor
         </div>
     </section>
 

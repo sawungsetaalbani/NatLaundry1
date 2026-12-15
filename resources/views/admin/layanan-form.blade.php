@@ -7,13 +7,6 @@
   <b>{{ $edit ? 'Ubah Data' : 'Tambah' }}</b> Layanan
 @endsection
 
-@push('styles')
-<style>
-  .hidden { display: none !important; }
-  .alert-error { margin-top: 14px; font-size: 13px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
-</style>
-@endpush
-
 @section('content')
 <a href="/admin/layanan" class="kembali" aria-label="Kembali">
   <i data-lucide="chevron-left"></i>
@@ -54,7 +47,6 @@
         </div>
       </div>
     </div>
-    <p id="error" class="alert-error hidden" role="alert"></p>
   </div>
 
   <div class="below">
@@ -63,6 +55,8 @@
     </button>
   </div>
 </form>
+
+@include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -92,25 +86,30 @@ function setPilihan(sel, nilai) {
       setPilihan($('satuan'), x.satuan);
     }
   } catch (e) {
-    showError($('error'), e);
+    Notif.tampil('error', 'Gagal Memuat Data', pesanError(e),
+      editId ? { tombol: 'Kembali', aksi: () => { location.href = '/admin/layanan'; } } : { tombol: 'Oke' });
     if (editId) $('btn').disabled = true;
   }
 })();
 
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  hideError($('error'));
+
+  const nama = $('nama_layanan').value.trim();
+  const harga = $('harga').value;
+
+  if (!$('id_jenis').value) return peringatan('Pilih jenis layanan terlebih dahulu.', 'id_jenis');
+  if (!nama)                return peringatan('Nama layanan wajib diisi.', 'nama_layanan');
+  if (harga === '')         return peringatan('Harga layanan wajib diisi.', 'harga');
+  if (Number(harga) < 0)    return peringatan('Harga tidak boleh kurang dari nol.', 'harga');
 
   const body = {
     id_jenis: $('id_jenis').value,
     tipe: $('tipe').value,
-    nama_layanan: $('nama_layanan').value.trim(),
-    harga: $('harga').value,
+    nama_layanan: nama,
+    harga,
     satuan: $('satuan').value,
   };
-  if (!body.id_jenis || !body.nama_layanan || body.harga === '') {
-    return showError($('error'), new Error('Jenis layanan, nama layanan, dan harga wajib diisi.'));
-  }
 
   $('btn').disabled = true;
   try {
@@ -118,9 +117,18 @@ $('form').addEventListener('submit', async (e) => {
       method: editId ? 'PUT' : 'POST',
       body,
     });
-    location.href = '/admin/layanan';
+
+    // Berhasil: popup terkunci, lalu pindah ke daftar layanan
+    Notif.tampil('success',
+      editId ? 'Data Berhasil Diubah!' : 'Layanan Berhasil Disimpan!',
+      editId
+        ? `Layanan "${nama}" berhasil diperbarui. Mengalihkan ke data layanan...`
+        : `Layanan "${nama}" berhasil ditambahkan. Mengalihkan ke data layanan...`,
+      { bar: true, kunci: true });
+    setTimeout(() => { location.href = '/admin/layanan'; }, 1600);   // tombol tetap nonaktif
+
   } catch (ex) {
-    showError($('error'), ex);
+    Notif.tampil('error', editId ? 'Gagal Mengubah Data' : 'Gagal Menyimpan', pesanError(ex), { tombol: 'Coba Lagi' });
     $('btn').disabled = false;
   }
 });

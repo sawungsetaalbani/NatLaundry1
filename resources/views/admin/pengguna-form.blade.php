@@ -9,9 +9,6 @@
 
 @push('styles')
 <style>
-  .hidden { display: none !important; }
-  .alert-error { margin-top: 14px; font-size: 13px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
-
   .telp-box { display: flex; align-items: center; background: #EDF0F5; border-radius: 8px; }
   .telp-box:focus-within { box-shadow: 0 0 0 2px #4F8DB8; }
   .telp-box .pre { padding: 0 12px; font-size: 12px; font-weight: 600; color: #2F5B8C; border-right: 1px solid #cbd5e1; align-self: stretch; display: flex; align-items: center; }
@@ -48,14 +45,14 @@
     </div>
   </div>
 
-  <p id="error" class="alert-error hidden" role="alert"></p>
-
   <div class="form-actions">
     <button type="submit" id="btn" class="btn lg" style="background:var(--blue);color:#fff;font-weight:600">
       {{ $edit ? 'Ubah Data' : 'Simpan Data' }}
     </button>
   </div>
 </form>
+
+@include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -86,7 +83,8 @@ const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, 
     $('alamat').value = x.alamat || '';
     usernameLama = x.username || '';
   } catch (e) {
-    showError($('error'), e);
+    Notif.tampil('error', 'Gagal Memuat Data', pesanError(e),
+      { tombol: 'Kembali', aksi: () => { location.href = '/admin/pengguna'; } });
     $('btn').disabled = true;
   }
 })();
@@ -94,17 +92,16 @@ const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, 
 // ===== Simpan =====
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  hideError($('error'));
 
+  const nama = $('nama_pengguna').value.trim();
   const nomor = bersihkanNomor($('no_telpon').value);
-  const body = {
-    nama_pengguna: $('nama_pengguna').value.trim(),
-    no_telpon: nomor ? '+62' + nomor : '',
-    alamat: $('alamat').value.trim(),
-  };
-  if (!body.nama_pengguna || !body.no_telpon || !body.alamat) {
-    return showError($('error'), new Error('Nama, nomor telepon, dan alamat wajib diisi.'));
-  }
+  const alamat = $('alamat').value.trim();
+
+  if (!nama)   return peringatan('Nama pelanggan wajib diisi.', 'nama_pengguna');
+  if (!nomor)  return peringatan('Nomor telepon wajib diisi.', 'no_telpon');
+  if (!alamat) return peringatan('Alamat wajib diisi.', 'alamat');
+
+  const body = { nama_pengguna: nama, no_telpon: '+62' + nomor, alamat };
 
   if (editId) {
     body.username = usernameLama;            // tidak diubah
@@ -120,9 +117,18 @@ $('form').addEventListener('submit', async (e) => {
       method: editId ? 'PUT' : 'POST',
       body,
     });
-    location.href = '/admin/pengguna';
+
+    // Berhasil: popup terkunci, lalu pindah ke daftar pelanggan
+    Notif.tampil('success',
+      editId ? 'Data Berhasil Diubah!' : 'Pelanggan Berhasil Disimpan!',
+      editId
+        ? `Data pelanggan "${nama}" berhasil diperbarui. Mengalihkan ke data pelanggan...`
+        : `Pelanggan "${nama}" berhasil ditambahkan. Mengalihkan ke data pelanggan...`,
+      { bar: true, kunci: true });
+    setTimeout(() => { location.href = '/admin/pengguna'; }, 1600);   // tombol tetap nonaktif
+
   } catch (ex) {
-    showError($('error'), ex);
+    Notif.tampil('error', editId ? 'Gagal Mengubah Data' : 'Gagal Menyimpan', pesanError(ex), { tombol: 'Coba Lagi' });
     $('btn').disabled = false;
   }
 });

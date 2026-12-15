@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -14,6 +13,9 @@
 </head>
 <body>
     @php
+        // Halaman Pesanan & Riwayat dianggap satu area "tracking"
+        $areaTracking = request()->is('pesanan', 'riwayat');
+
         $menuPublik = [
             ['/', 'Beranda', request()->is('/')],
             ['/layanan', 'Layanan', request()->is('layanan')],
@@ -75,23 +77,22 @@
     <script src="/js/api.js"></script>
 
     <script>
+        const AREA_TRACKING = @json($areaTracking);
+
         // =========================================
-        // 1. SINKRONISASI MENU PESANAN
+        // 1. KODE TRACKING & MENU PESANAN
         // =========================================
+
+        const kodeTersimpan = () => {
+            try { return sessionStorage.getItem('kode_pesanan') || ''; } catch (e) { return ''; }
+        };
 
         function sinkronMenuPesanan() {
-            let kode = null;
-
-            try {
-                kode = sessionStorage.getItem('kode_pesanan');
-            } catch (e) {}
+            const kode = kodeTersimpan();
 
             document.querySelectorAll('[data-menu-pesanan]').forEach(el => {
                 el.style.display = kode ? '' : 'none';
-
-                if (kode) {
-                    el.href = '/pesanan?kode=' + encodeURIComponent(kode);
-                }
+                if (kode) el.href = '/pesanan?kode=' + encodeURIComponent(kode);
             });
         }
 
@@ -100,12 +101,38 @@
                 sessionStorage.removeItem('kode_pesanan');
                 localStorage.removeItem('kode_pesanan');
             } catch (e) {}
-
             sinkronMenuPesanan();
         }
 
+        // Ambil kode: dari ?kode= di alamat, kalau tidak ada dari sesi
+        function ambilKodeTracking() {
+            let kode = (new URLSearchParams(location.search).get('kode') || '').trim().toUpperCase();
+            if (!kode) kode = kodeTersimpan().trim().toUpperCase();
+            return kode;
+        }
+
+        // Hapus ?kode= dari alamat supaya entri riwayat browser tidak bisa dipakai masuk lagi
+        function bersihkanUrlKode() {
+            const p = new URLSearchParams(location.search);
+            if (!p.has('kode')) return;
+            p.delete('kode');
+            const q = p.toString();
+            history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
+        }
+
         sinkronMenuPesanan();
-        window.addEventListener('pageshow', sinkronMenuPesanan);
+
+        // Di luar area tracking (Beranda, Layanan): kode selalu dihapus
+        if (!AREA_TRACKING) hapusKodePesanan();
+
+        window.addEventListener('pageshow', (e) => {
+            if (!AREA_TRACKING) { hapusKodePesanan(); return; }
+
+            sinkronMenuPesanan();
+
+            // Halaman dipulihkan dari cache lewat Back/Forward, padahal kodenya sudah dihapus
+            if (e.persisted && !kodeTersimpan()) location.replace('/');
+        });
 
 
         // =========================================
@@ -133,13 +160,9 @@
                 root.classList.remove('show');
             }
 
+            // opsi: { tombol, aksi, batal, aksiBatal }
             function tampil(tipe, judulTeks, isi, opsi = {}) {
-                const {
-                    tombol = 'Oke',
-                    aksi = null,
-                    batal = '',
-                    aksiBatal = null
-                } = opsi;
+                const { tombol = 'Oke', aksi = null, batal = '', aksiBatal = null } = opsi;
 
                 ikon.className = 'popup-icon ' + tipe;
                 ikon.innerHTML = IKON[tipe];
@@ -149,24 +172,16 @@
 
                 btnOk.className = 'popup-btn ' + tipe;
                 btnOk.textContent = tombol;
-
-                btnOk.onclick = () => {
-                    tutup();
-                    if (aksi) aksi();
-                };
+                btnOk.onclick = () => { tutup(); if (aksi) aksi(); };
 
                 btnBatal.hidden = !batal;
                 btnBatal.textContent = batal;
+                btnBatal.onclick = () => { tutup(); if (aksiBatal) aksiBatal(); };
 
-                btnBatal.onclick = () => {
-                    tutup();
-                    if (aksiBatal) aksiBatal();
-                };
-
-                aksiTutup = batal ? btnBatal.onclick : tutup;
+                aksiTutup = batal ? btnBatal.onclick : btnOk.onclick;
 
                 box.classList.remove('pop', 'shake');
-                void box.offsetWidth;
+                void box.offsetWidth;   // restart animasi
                 box.classList.add(tipe === 'error' ? 'shake' : 'pop');
 
                 root.classList.add('show');
@@ -174,15 +189,11 @@
             }
 
             root.addEventListener('click', e => {
-                if (e.target === root && aksiTutup) {
-                    aksiTutup();
-                }
+                if (e.target === root && aksiTutup) aksiTutup();
             });
 
             document.addEventListener('keydown', e => {
-                if (e.key === 'Escape' && root.classList.contains('show') && aksiTutup) {
-                    aksiTutup();
-                }
+                if (e.key === 'Escape' && root.classList.contains('show') && aksiTutup) aksiTutup();
             });
 
             return { tampil, tutup };
@@ -190,122 +201,42 @@
 
 
         // =========================================
-        // 3. PENGAMAN NAVIGASI PESANAN & RIWAYAT
+        // 3. KONFIRMASI SAAT KELUAR DARI AREA TRACKING
         // =========================================
 
-        @if (request()->is('pesanan') || request()->is('riwayat'))
 
-        (() => {
-            let izinKeluar = false;
-            let halamanTracking = location.href;
+    if (AREA_TRACKING) {
+        document.addEventListener('click', (e) => {
+            // sudah ditangani script lain (misalnya tombol Export PDF)
+            if (e.defaultPrevented) return;
 
-            // Cek apakah URL termasuk bagian tracking
-            function halamanTrackingUrl(url) {
-                return url.origin === location.origin &&
-                    /^\/(pesanan|riwayat)(\/|$)/.test(url.pathname);
-            }
+            const a = e.target.closest('a[href]');
 
-            // Menampilkan konfirmasi keluar
-            function konfirmasiKeluar(lanjut) {
-                Popup.tampil(
-                    'warning',
-                    'Tinggalkan Halaman Pesanan?',
-                    'Kode tracking akan dihapus dari sesi ini dan menu Pesanan akan disembunyikan. Anda perlu memasukkan kode lagi untuk melihat pesanan.',
-                    {
-                        tombol: 'Ya, Keluar',
-                        aksi: lanjut,
-                        batal: 'Tetap Disini'
-                    }
-                );
-            }
+            if (!a || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
 
-            // Menyiapkan riwayat browser untuk pengamanan tombol Back
-            if (!history.state || !history.state.jagaTracking) {
-                history.pushState(
-                    { ...(history.state || {}), jagaTracking: true },
-                    '',
-                    location.href
-                );
-            }
+            // link unduhan bukan pindah halaman
+            if (a.hasAttribute('download')) return;
 
-            // =====================================
-            // A. KLIK LINK / MENU
-            // =====================================
+            const url = new URL(a.href, location.href);
 
-            document.addEventListener('click', e => {
-                const a = e.target.closest('a[href]');
+            if (url.origin !== location.origin) return;                    // link ke luar website
+            if (url.pathname.startsWith('/api/')) return;                  // alamat API (PDF, dll)
+            if (/^\/(pesanan|riwayat)(\/|$)/.test(url.pathname)) return;   // masih satu area (Pesanan <-> Riwayat)
 
-                if (
-                    !a ||
-                    a.target === '_blank' ||
-                    e.ctrlKey ||
-                    e.metaKey ||
-                    e.shiftKey ||
-                    e.altKey
-                ) {
-                    return;
+            e.preventDefault();
+
+            Popup.tampil(
+                'warning',
+                'Tinggalkan Halaman Pesanan?',
+                'Kode tracking akan dihapus dari sesi ini dan menu Pesanan akan disembunyikan. Anda perlu memasukkan kode lagi untuk melihat pesanan.',
+                {
+                    tombol: 'Ya, Keluar',
+                    aksi: () => { hapusKodePesanan(); location.href = url.href; },
+                    batal: 'Tetap Disini'
                 }
-
-                const url = new URL(a.href, location.href);
-
-                // Abaikan link ke luar website
-                if (url.origin !== location.origin) return;
-
-                // Pesanan dan Riwayat dianggap satu bagian
-                if (halamanTrackingUrl(url)) return;
-
-                // Abaikan link yang masih di halaman yang sama
-                if (
-                    url.pathname === location.pathname &&
-                    url.search === location.search
-                ) {
-                    return;
-                }
-
-                // Hanya halaman di luar tracking yang dikonfirmasi
-                e.preventDefault();
-
-                konfirmasiKeluar(() => {
-                    izinKeluar = true;
-                    hapusKodePesanan();
-                    location.href = url.href;
-                });
-            });
-
-            // =====================================
-            // B. TOMBOL BACK BROWSER
-            // =====================================
-
-            window.addEventListener('popstate', () => {
-                // Jika sudah diizinkan keluar, lanjutkan
-                if (izinKeluar) return;
-
-                // Kembali ke Pesanan/Riwayat tidak perlu konfirmasi
-                const urlTujuan = new URL(location.href);
-
-                if (halamanTrackingUrl(urlTujuan)) {
-                    halamanTracking = location.href;
-                    return;
-                }
-
-                // Jika keluar dari bagian tracking,
-                // kembalikan posisi browser ke halaman sebelumnya
-                history.pushState(
-                    { jagaTracking: true },
-                    '',
-                    halamanTracking
-                );
-
-                konfirmasiKeluar(() => {
-                    izinKeluar = true;
-                    hapusKodePesanan();
-                    history.back();
-                });
-            });
-
-        })();
-
-        @endif
+            );
+        });
+    }
     </script>
 
     @stack('scripts')

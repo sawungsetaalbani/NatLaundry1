@@ -5,13 +5,6 @@
   <b>Ubah</b> Data Pesanan
 @endsection
 
-@push('styles')
-<style>
-  .hidden { display: none !important; }
-  .alert-error { margin-top: 14px; font-size: 13px; color: #dc2626; background: #fef2f2; border-radius: 8px; padding: 8px 12px; }
-</style>
-@endpush
-
 @section('content')
 <a href="/admin/pesanan" class="kembali" aria-label="Kembali">
   <i data-lucide="chevron-left"></i>
@@ -36,7 +29,7 @@
     <div>
       <label for="status_bayar">Status Pembayaran</label>
       <select id="status_bayar" class="fld">
-        <option value="Belum Lunas">BELUM BAYAR</option>
+        <option value="Belum Lunas">BELUM LUNAS</option>
         <option value="Lunas">LUNAS</option>
       </select>
     </div>
@@ -69,9 +62,9 @@
       <button type="submit" id="btn" class="btn lg" style="background:var(--blue);color:#fff;font-weight:600">Simpan Perubahan</button>
     </div>
   </div>
-
-  <p id="error" class="alert-error hidden" role="alert"></p>
 </form>
+
+@include('partials.notif')
 @endsection
 
 @push('scripts')
@@ -81,7 +74,8 @@ const id = (location.pathname.match(/\/pesanan\/(\d+)\/ubah/) || [])[1];
 
 let detail = [];
 let jenisMap = {};
-const dihapus = new Set();   // indeks baris yang ditandai hapus
+const dihapus = new Set();    // indeks baris yang ditandai hapus (belum dikirim ke server)
+const terhapus = new Set();   // indeks baris yang sudah berhasil dihapus di server
 
 // Pilih opsi select; bila nilainya belum ada di daftar, tambahkan dulu
 function isiSelect(sel, nilai) {
@@ -96,7 +90,7 @@ function gambar() {
   let total = 0, no = 0;
 
   $('tbody').innerHTML = detail.map((d, i) => {
-    if (dihapus.has(i)) return '';
+    if (dihapus.has(i) || terhapus.has(i)) return '';
     no++;
     total += Number(d.subtotal);
     const l = d.layanan || {};
@@ -123,7 +117,8 @@ function tandaiHapus(i) { dihapus.add(i); gambar(); }
 // ===== Muat data pesanan =====
 (async () => {
   if (!id) {
-    showError($('error'), new Error('ID pesanan tidak ditemukan pada alamat halaman.'));
+    Notif.tampil('error', 'Pesanan Tidak Ditemukan', 'ID pesanan tidak ditemukan pada alamat halaman.',
+      { tombol: 'Kembali', aksi: () => { location.href = '/admin/pesanan'; } });
     $('btn').disabled = true;
     return;
   }
@@ -144,7 +139,8 @@ function tandaiHapus(i) { dihapus.add(i); gambar(); }
     detail = p.detail_pesanan || [];
     gambar();
   } catch (e) {
-    showError($('error'), e);
+    Notif.tampil('error', 'Gagal Memuat Data', pesanError(e),
+      { tombol: 'Kembali', aksi: () => { location.href = '/admin/pesanan'; } });
     $('btn').disabled = true;
   }
 })();
@@ -152,23 +148,31 @@ function tandaiHapus(i) { dihapus.add(i); gambar(); }
 // ===== Simpan perubahan =====
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  hideError($('error'));
   $('btn').disabled = true;
 
   try {
     // Hapus layanan yang ditandai (total dihitung ulang otomatis oleh API)
-    for (const i of dihapus) {
+    for (const i of [...dihapus]) {
       const kid = idDetail(detail[i]);
       if (kid == null) throw new Error('ID rincian layanan tidak ditemukan.');
       await api('/admin/detail-pesanan/' + kid, { method: 'DELETE' });
+      terhapus.add(i);       // sudah terhapus di server, jangan dihapus lagi kalau simpan diulang
+      dihapus.delete(i);
     }
     await api('/admin/pesanan/' + id, { method: 'PUT', body: {
       status_pesanan: $('status_pesanan').value,
       status_pembayaran: $('status_bayar').value,
     } });
-    location.href = '/admin/pesanan';
+
+    // Berhasil: popup terkunci, lalu pindah ke daftar pesanan
+    Notif.tampil('success', 'Perubahan Berhasil Disimpan!',
+      `Pesanan ${$('kode').textContent} berhasil diperbarui. Mengalihkan ke data pesanan...`,
+      { bar: true, kunci: true });
+    setTimeout(() => { location.href = '/admin/pesanan'; }, 1600);   // tombol tetap nonaktif
+
   } catch (ex) {
-    showError($('error'), ex);
+    gambar();   // tampilan menyesuaikan kalau ada layanan yang sudah terhapus
+    Notif.tampil('error', 'Gagal Menyimpan Perubahan', pesanError(ex), { tombol: 'Coba Lagi' });
     $('btn').disabled = false;
   }
 });
