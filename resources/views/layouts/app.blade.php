@@ -13,7 +13,6 @@
 </head>
 <body>
     @php
-        // Halaman Pesanan & Riwayat dianggap satu area "tracking"
         $areaTracking = request()->is('pesanan', 'riwayat');
 
         $menuPublik = [
@@ -104,14 +103,12 @@
             sinkronMenuPesanan();
         }
 
-        // Ambil kode: dari ?kode= di alamat, kalau tidak ada dari sesi
         function ambilKodeTracking() {
             let kode = (new URLSearchParams(location.search).get('kode') || '').trim().toUpperCase();
             if (!kode) kode = kodeTersimpan().trim().toUpperCase();
             return kode;
         }
 
-        // Hapus ?kode= dari alamat supaya entri riwayat browser tidak bisa dipakai masuk lagi
         function bersihkanUrlKode() {
             const p = new URLSearchParams(location.search);
             if (!p.has('kode')) return;
@@ -122,15 +119,10 @@
 
         sinkronMenuPesanan();
 
-        // Di luar area tracking (Beranda, Layanan): kode selalu dihapus
         if (!AREA_TRACKING) hapusKodePesanan();
-
         window.addEventListener('pageshow', (e) => {
             if (!AREA_TRACKING) { hapusKodePesanan(); return; }
-
             sinkronMenuPesanan();
-
-            // Halaman dipulihkan dari cache lewat Back/Forward, padahal kodenya sudah dihapus
             if (e.persisted && !kodeTersimpan()) location.replace('/');
         });
 
@@ -160,7 +152,6 @@
                 root.classList.remove('show');
             }
 
-            // opsi: { tombol, aksi, batal, aksiBatal }
             function tampil(tipe, judulTeks, isi, opsi = {}) {
                 const { tombol = 'Oke', aksi = null, batal = '', aksiBatal = null } = opsi;
 
@@ -181,7 +172,7 @@
                 aksiTutup = batal ? btnBatal.onclick : btnOk.onclick;
 
                 box.classList.remove('pop', 'shake');
-                void box.offsetWidth;   // restart animasi
+                void box.offsetWidth;
                 box.classList.add(tipe === 'error' ? 'shake' : 'pop');
 
                 root.classList.add('show');
@@ -207,14 +198,11 @@
 
     if (AREA_TRACKING) {
         document.addEventListener('click', (e) => {
-            // sudah ditangani script lain (misalnya tombol Export PDF)
             if (e.defaultPrevented) return;
 
             const a = e.target.closest('a[href]');
 
             if (!a || a.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-
-            // link unduhan bukan pindah halaman
             if (a.hasAttribute('download')) return;
 
             const url = new URL(a.href, location.href);

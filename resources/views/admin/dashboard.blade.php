@@ -132,7 +132,7 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-// Dibungkus agar nama variabel tidak bentrok dengan api.js / admin.js
+
 (() => {
 const $ = (id) => document.getElementById(id);
 
@@ -142,8 +142,7 @@ const WARNA = ['#F2A0A0','#F5D9A0','#B5E0A0','#A0E8F0','#9EC5F0','#E3B5B5','#D8B
 const WARNA_PELANGGAN = ['#B5E0A0','#E3B5B5','#F5D9A0','#F2A0A0','#9EC5F0','#F5E0A0','#8E8E8E','#D8B8A0','#A0E8F0','#DDE3EE','#DDE3EE','#DDE3EE'];
 
 const rpt = (n) => 'Rp. ' + Number(n || 0).toLocaleString('id-ID');
-// Sama seperti halaman Data Pesanan: kode tersimpan, atau turunan dari id bila kosong
-const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
+const kodeDari = (x) => x.kode_pesanan || '-';
 
 const sekarang = new Date();
 const tahunIni = sekarang.getFullYear();
@@ -194,7 +193,7 @@ function pasangFilter({ btn, panel, awal, bentuk, terapkan }) {
   });
 
   panel.addEventListener('click', (e) => {
-    e.stopPropagation(); // klik di dalam popup jangan menutupnya
+    e.stopPropagation();
     const m = e.target.closest('[data-mode]');
     if (m) { draft.mode = m.dataset.mode; render(); return; }
 
@@ -323,7 +322,6 @@ pasangFilter({
   terapkan: muatGrafikPenjualan,
 });
 
-/* ---- Grafik Pertumbuhan Pelanggan: pilih tahun ---- */
 let chartPelanggan = null;
 
 const bentukPelanggan = (d) => `${JUDUL}
@@ -333,7 +331,7 @@ const bentukPelanggan = (d) => `${JUDUL}
   ${FOOTER}`;
 
 async function muatGrafikPelanggan(s) {
-  $('sub-pelanggan').textContent = `BERDASARKAN BULAN - ${s.year}`;
+  $('sub-pelanggan').textContent = `BERDASARKAN TAHUN - ${s.year}`;
   try {
     const g = await api(`/admin/dashboard/grafik-pelanggan-baru?mode=bulan&year=${s.year}`);
     chartPelanggan = buatGrafik('grafik-pelanggan', chartPelanggan, BULAN_PENDEK, g.data.map(x => x.total_pelanggan),
@@ -352,7 +350,8 @@ pasangFilter({
 /* ================== RINGKASAN & TABEL ================== */
 async function muatRingkasan() {
   try {
-    const d = await api(`/admin/dashboard?year=${tahunIni}&month=${bulanIni}`);
+    const res = await api(`/admin/dashboard?year=${tahunIni}&month=${bulanIni}`);
+    const d = res.data ?? res;
     $('k-proses').textContent = d.pesanan_diproses;
     $('k-periode').textContent = BULAN_PENUH[bulanIni - 1] + ' ' + tahunIni;
     $('k-pelanggan').textContent = d.pelanggan_aktif;
@@ -364,15 +363,15 @@ async function muatRingkasan() {
 
 async function muatPesanan() {
   try {
-    // Sumber data sama dengan halaman Data Pesanan; "diproses" = belum selesai / belum dibatalkan
     const res = await api('/admin/pesanan');
     const diproses = (res.data || [])
       .filter(x => {
         const st = String(x.status_pesanan || '').toLowerCase();
         return st !== 'selesai' && !st.includes('batal');
       })
-      .sort((a, b) => b.id_pesanan - a.id_pesanan) // terbaru di atas
+      .sort((a, b) => b.id_pesanan - a.id_pesanan)
       .slice(0, 3);
+
     $('tbody').innerHTML = diproses.map((x, i) => `
       <tr class="border-b border-slate-100">
         <td class="py-3 px-2">${i + 1}.</td>

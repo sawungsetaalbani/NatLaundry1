@@ -103,7 +103,7 @@ const IKON = {
     warning: '<svg viewBox="0 0 24 24"><path d="M12 6v8m0 4h.01"/></svg>',
 };
 
-let kunci = false; // popup sukses tidak boleh ditutup
+let kunci = false; 
 
 function tampilPopup(tipe, judul, teks, { tombol = '', bar = false } = {}) {
     modalIcon.className = 'modal-icon ' + tipe;
@@ -117,7 +117,7 @@ function tampilPopup(tipe, judul, teks, { tombol = '', bar = false } = {}) {
     modalBtn.textContent = tombol;
 
     modalBox.classList.remove('pop', 'shake');
-    void modalBox.offsetWidth; // restart animasi
+    void modalBox.offsetWidth;
     modalBox.classList.add(tipe === 'success' ? 'pop' : 'shake');
 
     modal.classList.add('show');
@@ -158,8 +158,6 @@ document.getElementById('form').addEventListener('submit', async (e) => {
         });
 
         const { pengguna, token } = res.data;
-
-        // Hanya admin yang boleh masuk
         if (pengguna?.role !== 'admin') {
             Auth.clear();
             hapusCookieAdmin();
@@ -195,13 +193,11 @@ document.getElementById('form').addEventListener('submit', async (e) => {
     }
 });
 
-// Tampilkan / sembunyikan password
 document.getElementById('togglePassword').addEventListener('click', () => {
     const password = document.getElementById('password');
     const tampil = password.type === 'password';
 
     password.type = tampil ? 'text' : 'password';
-    // buat ulang <i>, karena lucide mengubah <i> lama menjadi <svg>
     document.getElementById('togglePassword').innerHTML =
         '<i data-lucide="' + (tampil ? 'eye-off' : 'eye') + '"></i>';
 

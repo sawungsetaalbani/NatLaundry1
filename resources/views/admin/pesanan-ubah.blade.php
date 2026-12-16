@@ -74,6 +74,7 @@ const id = (location.pathname.match(/\/pesanan\/(\d+)\/ubah/) || [])[1];
 
 let detail = [];
 let jenisMap = {};
+let terkunci = false;         // true kalau pesanan sudah dibatalkan
 const dihapus = new Set();    // indeks baris yang ditandai hapus (belum dikirim ke server)
 const terhapus = new Set();   // indeks baris yang sudah berhasil dihapus di server
 
@@ -85,6 +86,21 @@ function isiSelect(sel, nilai) {
   const cocok = [...sel.options].find(o => o.value.toLowerCase() === String(nilai).toLowerCase());
   if (cocok) sel.value = cocok.value;
 }
+
+// Pesanan batal: semua kolom dikunci
+function kunciBatal() {
+  terkunci = true;
+  $('status_pesanan').disabled = true;
+  $('status_bayar').disabled = true;
+  $('btn').disabled = true;
+}
+
+// Pilih Dibatalkan -> pembayaran otomatis Belum Lunas
+$('status_pesanan').addEventListener('change', () => {
+  const batal = $('status_pesanan').value === 'Dibatalkan';
+  if (batal) $('status_bayar').value = 'Belum Lunas';
+  $('status_bayar').disabled = batal;
+});
 
 function gambar() {
   let total = 0, no = 0;
@@ -103,12 +119,15 @@ function gambar() {
       <td class="c">${rp(d.harga_satuan)}/${esc(l.satuan || '')}</td>
       <td class="c">${rp(d.subtotal)}</td>
       <td class="c">
-        <button type="button" class="ib" title="Hapus" onclick="tandaiHapus(${i})"><i data-lucide="trash-2"></i></button>
+        ${terkunci
+          ? '-'
+          : `<button type="button" class="ib" title="Hapus" onclick="tandaiHapus(${i})"><i data-lucide="trash-2"></i></button>`}
       </td>
     </tr>`;
   }).join('') || rowsKosong(6, 'Tidak ada layanan pada pesanan ini.');
 
   $('total').textContent = rp(total);
+  $('total').style.textDecoration = terkunci ? 'line-through' : '';
   lucide.createIcons();
 }
 
@@ -137,6 +156,13 @@ function tandaiHapus(i) { dihapus.add(i); gambar(); }
     isiSelect($('status_bayar'), p.status_pembayaran);
 
     detail = p.detail_pesanan || [];
+
+    if (/batal/i.test(p.status_pesanan || '')) {
+      kunciBatal();
+      Notif.tampil('warning', 'Pesanan Dibatalkan',
+        'Pesanan ini sudah dibatalkan dan tidak dapat diubah lagi.', { tombol: 'Oke' });
+    }
+
     gambar();
   } catch (e) {
     Notif.tampil('error', 'Gagal Memuat Data', pesanError(e),
@@ -146,35 +172,46 @@ function tandaiHapus(i) { dihapus.add(i); gambar(); }
 })();
 
 // ===== Simpan perubahan =====
-$('form').addEventListener('submit', async (e) => {
+$('form').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (terkunci) return;
+
+  if ($('status_pesanan').value === 'Dibatalkan') {
+    Notif.tampil('warning', 'Batalkan Pesanan?',
+      'Pesanan yang dibatalkan tidak dapat dibuka kembali dan tidak dihitung dalam pendapatan.',
+      { tombol: 'Ya, Batalkan', tombolGaya: 'error', batal: 'Kembali', aksi: simpan });
+    return;
+  }
+  simpan();
+});
+
+async function simpan() {
   $('btn').disabled = true;
+  const batal = $('status_pesanan').value === 'Dibatalkan';
 
   try {
-    // Hapus layanan yang ditandai (total dihitung ulang otomatis oleh API)
     for (const i of [...dihapus]) {
       const kid = idDetail(detail[i]);
       if (kid == null) throw new Error('ID rincian layanan tidak ditemukan.');
       await api('/admin/detail-pesanan/' + kid, { method: 'DELETE' });
-      terhapus.add(i);       // sudah terhapus di server, jangan dihapus lagi kalau simpan diulang
+      terhapus.add(i);
       dihapus.delete(i);
     }
     await api('/admin/pesanan/' + id, { method: 'PUT', body: {
       status_pesanan: $('status_pesanan').value,
-      status_pembayaran: $('status_bayar').value,
+      status_pembayaran: batal ? 'Belum Lunas' : $('status_bayar').value,
     } });
 
-    // Berhasil: popup terkunci, lalu pindah ke daftar pesanan
-    Notif.tampil('success', 'Perubahan Berhasil Disimpan!',
+    Notif.tampil('success', batal ? 'Pesanan Dibatalkan' : 'Perubahan Berhasil Disimpan!',
       `Pesanan ${$('kode').textContent} berhasil diperbarui. Mengalihkan ke data pesanan...`,
       { bar: true, kunci: true });
     setTimeout(() => { location.href = '/admin/pesanan'; }, 1600);   // tombol tetap nonaktif
 
   } catch (ex) {
-    gambar();   // tampilan menyesuaikan kalau ada layanan yang sudah terhapus
+    gambar();
     Notif.tampil('error', 'Gagal Menyimpan Perubahan', pesanError(ex), { tombol: 'Coba Lagi' });
     $('btn').disabled = false;
   }
-});
+}
 </script>
 @endpush

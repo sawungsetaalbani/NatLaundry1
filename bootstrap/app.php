@@ -1,38 +1,61 @@
 <?php
 
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Exceptions\ApiRequestException;
+use App\Http\Middleware\ApiAuthenticated;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use App\Http\Middleware\RoleMiddleware;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
-        api: __DIR__.'/../routes/api.php',
+        web: __DIR__ . '/../routes/web.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'role' => RoleMiddleware::class,
+            'api.auth' => ApiAuthenticated::class,
         ]);
+
+        $middleware->encryptCookies(except: ['admin_token']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Semua request /api/* selalu dijawab JSON
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
-
-        // Data tidak ditemukan (firstOrFail / findOrFail) -> 404 dengan pesan jelas.
-        // Laravel mengubah ModelNotFoundException menjadi NotFoundHttpException.
-        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
-            if ($request->is('api/*') && $e->getPrevious() instanceof ModelNotFoundException) {
-                return response()->json(['message' => 'Data tidak ditemukan.'], 404);
+        /*
+         | Semua error dari backend ditangani di sini, jadi controller cukup
+         | memanggil ApiClient tanpa try/catch.
+         */
+        $exceptions->render(function (ApiRequestException $e, Request $request) {
+            // permintaan AJAX (grafik dashboard dll) -> balas JSON
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                    'errors' => $e->errors,
+                ], $e->status);
             }
-        });
 
-        // Error lain tetap dicatat otomatis ke storage/logs/laravel.log oleh Laravel.
+            // token ditolak backend -> paksa login ulang
+            if ($e->status === 401) {
+                $request->session()->forget(['api_token', 'pengguna']);
+
+                return redirect()->route('login')->with('error', 'Sesi berakhir, silakan login kembali.');
+            }
+
+            // validasi gagal -> kembali ke form dengan pesan per kolom
+            if ($e->status === 422) {
+                return back()->withErrors($e->toErrors())->withInput();
+            }
+
+            // aksi tulis (simpan/hapus) gagal -> kembali dengan pesan
+            if (! $request->isMethodSafe()) {
+                return back()->with('error', $e->getMessage());
+            }
+
+            // halaman (GET) gagal dimuat -> halaman error
+            return response()->view('errors.api', [
+                'status' => $e->status,
+                'message' => $e->getMessage(),
+            ], $e->status >= 400 && $e->status < 600 ? $e->status : 500);
+        });
     })->create();

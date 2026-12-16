@@ -8,8 +8,6 @@
 @section('content')
 <div class="container">
     <h1 class="page-title"><b>Daftar</b> Layanan</h1>
-
-    {{-- diganti JS dengan <section class="category"> hasil dari API --}}
     <p id="status" class="state-msg">Memuat layanan...</p>
 </div>
 @endsection
@@ -22,7 +20,6 @@ const IKON = "{{ asset('images/layananicon.png') }}";
 const angka = (n) => Number(n).toLocaleString('id-ID');                                  // 6000 -> 6.000
 const tipeOf = (l) => String(l.tipe || '').replace(/(\d)\s*x\s*(\d)/gi, '$1x$2');       // "3 x 24" -> "3x24"
 
-// Satu kartu layanan
 const kartu = (l) => {
     const tipe = tipeOf(l);
     return `
@@ -36,7 +33,6 @@ const kartu = (l) => {
         </div>`;
 };
 
-// Satu kategori (Cuci Kiloan, Cuci Satuan, dst)
 const kategori = (j) => `
     <section class="category">
         <div class="cat-head">
@@ -57,7 +53,6 @@ const kategori = (j) => `
         </div>` : '<p class="empty-msg">Layanan belum tersedia.</p>'}
     </section>`;
 
-// Panah: geser slider saja, halaman tidak ikut bergerak
 document.addEventListener('click', (e) => {
     const tombol = e.target.closest('[data-arah]');
     if (!tombol) return;
@@ -79,7 +74,7 @@ document.addEventListener('click', (e) => {
             return;
         }
         status.outerHTML = list.map(kategori).join('');
-        lucide.createIcons();   // setelah konten dibuat
+        lucide.createIcons();
     } catch (e) {
         status.textContent = e.message;
         status.classList.add('error');

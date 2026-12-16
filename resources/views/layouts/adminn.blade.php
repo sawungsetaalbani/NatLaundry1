@@ -6,7 +6,6 @@
   <title>@yield('title', 'Admin') - NAT Laundry</title>
 
   <script>
-    // Hanya admin yang boleh membuka halaman ini
     try {
       const u = JSON.parse(localStorage.getItem('pengguna'));
       if (!localStorage.getItem('token') || !u || u.role !== 'admin') location.replace('/login');

@@ -22,9 +22,9 @@
       <tr>
         <th class="c">No.</th>
         <th class="c">Aksi</th>
-        <th class="c">Jenis Layanan</th>
-        <th class="c">Tipe</th>
         <th class="c">Nama Layanan</th>
+        <th class="c">Tipe</th>
+        <th class="c">Jenis Layanan</th>
         <th class="c">Harga</th>
         <th class="c">Satuan</th>
       </tr>
@@ -58,9 +58,9 @@ function gambar() {
           <button type="button" class="ib" title="Hapus" onclick="hapus(${x.id_layanan})"><i data-lucide="trash"></i></button>
         </div>
       </td>
-      <td class="c">${esc(x.jenis_layanan?.nama_jenis || '-')}</td>
-      <td class="c">${esc(x.tipe)}</td>
       <td class="c">${esc(x.nama_layanan)}</td>
+      <td class="c">${esc(x.tipe)}</td>
+      <td class="c">${esc(x.jenis_layanan?.nama_jenis || '-')}</td>
       <td class="c">${rp(x.harga)}</td>
       <td class="c">${esc(x.satuan)}</td>
     </tr>`).join('') || rowsKosong(7, 'Belum ada layanan.');

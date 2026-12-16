@@ -72,7 +72,7 @@ const HEAD = `<tr><th class="c">No.</th><th class="c">Kode Pesanan</th><th class
 const kosong = (teks) => `<tr><td colspan="7" class="c">${teks}</td></tr>`;
 
 let halaman = 1;
-let dataHalaman = [];   // baris halaman yang sedang tampil (untuk pencarian)
+let dataHalaman = [];   
 
 // ---- helper ----
 const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
@@ -135,7 +135,6 @@ const baris = (x, no) => {
         </tr>`;
 };
 
-// ---- tampilkan tabel (dengan pencarian di halaman yang sedang tampil) ----
 function gambarTabel(noAwal) {
     const q = $('cari').value.trim().toLowerCase();
     const hasil = !q ? dataHalaman : dataHalaman.filter(x =>
@@ -151,18 +150,21 @@ async function muat() {
     $('tabel').innerHTML = HEAD + kosong('Memuat laporan...');
     try {
         const res = await api('/admin/laporan' + filterQuery(true));
-        const r = res.ringkasan, p = res.data;
+        const r = res.ringkasan || res.data?.ringkasan || {};
+        const isiData = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        const p = res.meta || res.pagination || (Array.isArray(res.data) ? {} : res.data) || {};
+
         const sekarang = p.current_page || 1;
         const total = p.last_page || 1;
 
         // kartu ringkasan
         const rentang = rentangTeks($('f-mulai').value, $('f-akhir').value);
         $('r-total').textContent = rp(r.total_pendapatan);
-        $('r-jumlah').textContent = r.jumlah_pesanan + ' transaksi';
+        $('r-jumlah').textContent = (r.jumlah_pesanan ?? isiData.length) + ' transaksi';
         $('r-rentang').textContent = $('info-filter').textContent = rentang;
 
         // tabel + halaman
-        dataHalaman = p.data || [];
+        dataHalaman = isiData;
         gambarTabel((sekarang - 1) * (p.per_page || Number($('per').value)) + 1);
 
         $('p-sekarang').textContent = sekarang;
@@ -193,8 +195,18 @@ $('next').addEventListener('click', (e) => { e.preventDefault(); halaman++; muat
 
 $('btn-pdf').addEventListener('click', async (e) => {
     e.preventDefault();
-    try { await downloadFile('/admin/laporan/export-pdf' + filterQuery(false), 'laporan-transaksi.pdf'); }
-    catch (err) { alert(err.message); }
+
+    const btn = e.currentTarget;
+    if (btn.dataset.sibuk) return;
+    btn.dataset.sibuk = '1';
+
+    try {
+        await downloadFile('/admin/laporan/export-pdf' + filterQuery(false), 'laporan-transaksi.pdf');
+    } catch (err) {
+        alert(err.message || 'PDF gagal dibuat, coba lagi.');
+    }
+
+    delete btn.dataset.sibuk;
 });
 
 muat();

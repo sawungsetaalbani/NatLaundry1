@@ -38,13 +38,13 @@ const $ = id => document.getElementById(id);
 // 1. KODE TRACKING
 // =========================================
 
-const KODE = ambilKodeTracking();   // dari layout: ?kode= atau sesi
+const KODE = ambilKodeTracking();
 
 const URL_PESANAN = k => `/pesanan/kode/${encodeURIComponent(k)}`;
 const URL_PDF     = k => `/pesanan/kode/${encodeURIComponent(k)}/export-pdf`;
 
 if (!KODE) {
-    location.replace('/');          // tanpa kode: tidak boleh masuk
+    location.replace('/');
 } else {
     $('judul-kode').textContent = '#' + KODE;
     $('btn-riwayat').href = '/riwayat?kode=' + encodeURIComponent(KODE);
@@ -102,13 +102,16 @@ const baris = d => {
         </div>`;
 };
 
-const kartu = x => `
-    <article class="order">
+const kartu = x => {
+    const batal = /batal/i.test(x.status_pesanan || '');
+    return `
+    <article class="order ${batal ? 'batal' : ''}">
         <div class="head">
             <div>
                 <div class="name">${esc(namaPelanggan(x))}</div>
                 <div class="sub">Pemesanan : ${tglF(x.tgl_pesanan || x.created_at)}</div>
             </div>
+
             <span class="badge">${esc(String(x.status_pesanan).toUpperCase())}</span>
         </div>
 
@@ -122,9 +125,10 @@ const kartu = x => `
 
         <div class="total">
             <span>Total Harga</span>
-            <b>${rupiah(x.total_harga)}</b>
+            <b ${batal ? 'style="text-decoration:line-through;opacity:.6"' : ''}>${rupiah(x.total_harga)}</b>
         </div>
     </article>`;
+};
 
 // =========================================
 // 4. EXPORT PDF
@@ -134,7 +138,7 @@ $('btn-pdf').addEventListener('click', async e => {
     e.preventDefault();
 
     const btn = e.currentTarget;
-    if (btn.dataset.sibuk) return;          // cegah klik ganda
+    if (btn.dataset.sibuk) return;
 
     btn.dataset.sibuk = '1';
     btn.textContent = 'Menyiapkan...';
@@ -161,8 +165,6 @@ $('btn-pdf').addEventListener('click', async e => {
     try {
         const res = await api(URL_PESANAN(KODE));
         const data = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
-
-        // Kode valid: simpan di sesi, bersihkan alamat, tampilkan menu Pesanan
         try { sessionStorage.setItem('kode_pesanan', KODE); } catch (e) {}
         bersihkanUrlKode();
         sinkronMenuPesanan();

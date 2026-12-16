@@ -72,7 +72,6 @@ async function muat() {
   } catch (e) { $('tbody').innerHTML = rowsKosong(5, esc(e.message)); }
 }
 
-// ===== Hapus: konfirmasi dulu =====
 function hapus(id) {
   const x = daftar.find(d => String(d.id_pengguna) === String(id));
   if (!x) return;

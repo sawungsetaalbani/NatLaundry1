@@ -117,7 +117,6 @@ $('form-tambah').addEventListener('submit', async (e) => {
     $('btn-tambah').disabled = false;
 });
 
-// ---- klik tombol ubah / hapus di tabel ----
 $('tabel').addEventListener('click', (e) => {
     const bUbah = e.target.closest('[data-ubah]');
     const bHapus = e.target.closest('[data-hapus]');

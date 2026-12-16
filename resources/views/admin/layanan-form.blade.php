@@ -64,7 +64,6 @@
 const $ = (id) => document.getElementById(id);
 const editId = (location.pathname.match(/\/layanan\/(\d+)\/ubah/) || [])[1];
 
-// Bila nilai dari database belum ada di pilihan, tambahkan agar tidak hilang
 function setPilihan(sel, nilai) {
   if (nilai && ![...sel.options].some(o => o.value === nilai)) sel.add(new Option(nilai, nilai));
   sel.value = nilai;
@@ -118,7 +117,6 @@ $('form').addEventListener('submit', async (e) => {
       body,
     });
 
-    // Berhasil: popup terkunci, lalu pindah ke daftar layanan
     Notif.tampil('success',
       editId ? 'Data Berhasil Diubah!' : 'Layanan Berhasil Disimpan!',
       editId

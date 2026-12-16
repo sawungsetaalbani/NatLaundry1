@@ -59,9 +59,9 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const editId = (location.pathname.match(/\/pengguna\/(\d+)\/ubah/) || [])[1];
-let usernameLama = '';   // dipertahankan saat mengubah data
+let usernameLama = ''; 
 
-// Password acak untuk pelanggan baru (pelanggan tidak login lewat akun ini)
+// Password acak untuk pelanggan baru
 function buatPasswordAcak() {
   const h = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   const a = new Uint32Array(16);
@@ -77,7 +77,7 @@ const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, 
   if (!editId) return;
   try {
     const r = await api('/admin/pengguna/' + editId);
-    const x = r.data || r;   // dukung respons dibungkus {data} maupun langsung
+    const x = r.data || r;
     $('nama_pengguna').value = x.nama_pengguna || '';
     $('no_telpon').value = bersihkanNomor(x.no_telpon);
     $('alamat').value = x.alamat || '';
@@ -118,7 +118,6 @@ $('form').addEventListener('submit', async (e) => {
       body,
     });
 
-    // Berhasil: popup terkunci, lalu pindah ke daftar pelanggan
     Notif.tampil('success',
       editId ? 'Data Berhasil Diubah!' : 'Pelanggan Berhasil Disimpan!',
       editId

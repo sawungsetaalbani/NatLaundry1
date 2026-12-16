@@ -61,7 +61,6 @@
 </a>
 
 <form id="form" class="card form-card" onsubmit="return false" novalidate>
-
   {{-- Kode redeem (otomatis) --}}
   <div class="kode-line">
     <span class="lbl">KODE PESANAN</span>
@@ -107,7 +106,7 @@
     </div>
   </div>
 
-  {{-- Diskon loyalitas: hanya muncul jika pelanggan sudah mencapai kelipatan 10 pesanan --}}
+  {{-- hanya muncul jika pelanggan sudah mencapai kelipatan 10 pesanan --}}
   <div id="blok-diskon" class="blok-diskon hidden">
     <div class="baris" style="margin-bottom: 40px;">
       <label class="cek">
@@ -180,7 +179,7 @@ let items = []; // { id_layanan, qty }
 
 
 const KELIPATAN_DISKON = 10;
-let jumlahPesanan = {}; // id_pengguna -> jumlah pesanan yang sudah ada
+let jumlahPesanan = {};
 
 /* ===== Popup notifikasi ===== */
 const Notif = (() => {
@@ -193,7 +192,7 @@ const Notif = (() => {
     warning: '<svg viewBox="0 0 24 24"><path d="M12 6v8m0 4h.01"/></svg>',
   };
 
-  let kunci = false;      // popup sukses tidak boleh ditutup
+  let kunci = false;
   let aksiTutup = null;
 
   function tutup() { root.classList.remove('show'); }
@@ -230,11 +229,9 @@ const Notif = (() => {
   return { tampil, tutup };
 })();
 
-// pesan dari API (validasi atau umum)
 const pesanError = (e) =>
   e.errors ? Object.values(e.errors).flat().join(' ') : (e.message || 'Terjadi kesalahan, coba lagi.');
 
-// peringatan: data belum lengkap, lalu fokus ke kolom yang kurang
 const peringatan = (teks, fokus) =>
   Notif.tampil('warning', 'Data Belum Lengkap', teks, { tombol: 'Oke', aksi: () => fokus && $(fokus).focus() });
 
@@ -282,6 +279,7 @@ const labelLayanan = (l) => {
     layananList = daftarDari(l);
     daftarDari(j).forEach(x => { jenisMap[x.id_jenis] = x.nama_jenis; });
     daftarDari(ps).forEach(x => {
+      if (/batal/i.test(x.status_pesanan || '')) return;   // pesanan batal tidak dihitung untuk diskon
       const idp = x.id_pengguna ?? x.pengguna?.id_pengguna;
       if (idp != null) jumlahPesanan[idp] = (jumlahPesanan[idp] || 0) + 1;
     });

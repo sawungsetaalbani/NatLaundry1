@@ -181,7 +181,6 @@ async function muat() {
   }
 }
 
-// ===== Hapus pesanan: konfirmasi dulu =====
 function hapus(id) {
   const x = daftar.find(d => String(d.id_pesanan) === String(id));
   if (!x) return;
@@ -198,7 +197,6 @@ function hapus(id) {
 
 async function prosesHapus(x) {
   try {
-    // Hapus rincian layanannya dulu, baru pesanannya
     for (const d of (x.detail_pesanan || [])) {
       await api('/admin/detail-pesanan/' + idDetail(d), { method: 'DELETE' });
     }
@@ -207,7 +205,7 @@ async function prosesHapus(x) {
     muat();
     Notif.tampil('success', 'Berhasil Dihapus', `Pesanan ${kodeDari(x)} berhasil dihapus.`, { otomatis: 1800 });
   } catch (e) {
-    muat();  
+    muat();
     Notif.tampil('error', 'Gagal Menghapus', pesanError(e), { tombol: 'Oke' });
   }
 }

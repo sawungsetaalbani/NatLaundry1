@@ -180,8 +180,10 @@ const baris = d => {
 // 4. MEMBUAT KARTU RIWAYAT
 // =========================================
 
-const kartu = x => `
-    <article class="order">
+const kartu = x => {
+    const batal = /batal/i.test(x.status_pesanan || '');
+    return `
+    <article class="order ${batal ? 'batal' : ''}">
         <div class="head">
             <div>
                 <div class="name">${esc(namaPelanggan(x))}</div>
@@ -201,10 +203,10 @@ const kartu = x => `
 
         <div class="total">
             <span>Total Harga</span>
-            <b>${rupiah(x.total_harga)}</b>
+            <b ${batal ? 'style="text-decoration:line-through;opacity:.6"' : ''}>${rupiah(x.total_harga)}</b>
         </div>
     </article>`;
-
+};
 
 // =========================================
 // 5. FILTER, PENCARIAN, DAN PAGINATION
@@ -271,7 +273,7 @@ $('btn-pdf').addEventListener('click', async e => {
     e.preventDefault();
 
     const btn = e.currentTarget;
-    if (btn.dataset.sibuk) return;          // cegah klik ganda
+    if (btn.dataset.sibuk) return;
 
     const bln = bulanDipilih();
 
@@ -304,7 +306,7 @@ $('btn-pdf').addEventListener('click', async e => {
 
     delete btn.dataset.sibuk;
     btn.innerHTML = isiAsli;
-    lucide.createIcons();                   // ikon unduh dibuat ulang
+    lucide.createIcons();
 });
 
 
@@ -339,14 +341,11 @@ $('next').addEventListener('click', e => {
         const res = await api(URL_RIWAYAT(KODE));
 
         pelanggan = res.pelanggan || {};
-        semua = res.data || [];
-
-        // Kode valid: simpan di sesi, bersihkan alamat, tampilkan menu Pesanan
+        semua = res.data || [];an
         try { sessionStorage.setItem('kode_pesanan', KODE); } catch (e) {}
         bersihkanUrlKode();
         sinkronMenuPesanan();
 
-        // Informasi pelanggan
         const p0 = semua[0]?.pengguna || {};
 
         $('info-nama').textContent   = pelanggan.nama_pengguna || p0.nama_pengguna || '-';
