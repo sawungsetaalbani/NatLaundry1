@@ -82,7 +82,7 @@ function hapus(id) {
   if (!x) return;
 
   Notif.tampil('warning', 'Hapus Layanan?',
-    `Apakah data yakin ingin menghapus layanan "${x.nama_layanan}"${x.tipe ? ' (' + x.tipe + ')' : ''} ?`,
+    `Apakah anda yakin ingin menghapus layanan "${x.nama_layanan}"${x.tipe ? ' (' + x.tipe + ')' : ''} ?`,
     {
       tombol: 'Ya, Hapus',
       tombolGaya: 'error',

@@ -14,6 +14,9 @@
   .telp-box .pre { padding: 0 12px; font-size: 12px; font-weight: 600; color: #2F5B8C; border-right: 1px solid #cbd5e1; align-self: stretch; display: flex; align-items: center; }
   .telp-box input { flex: 1; width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; box-shadow: none; color: #2F5B8C; padding: 15px 12px; font: inherit; font-size: 12px; }
   .telp-box input::placeholder { color: #4F8DB8; }
+
+  #btn { background: var(--blue); color: #fff; font-weight: 600; transition: opacity .2s; }
+  #btn:disabled { background: #9aa8ba; opacity: .55; cursor: not-allowed; }
 </style>
 @endpush
 
@@ -46,7 +49,7 @@
   </div>
 
   <div class="form-actions">
-    <button type="submit" id="btn" class="btn lg" style="background:var(--blue);color:#fff;font-weight:600">
+    <button type="submit" id="btn" class="btn lg" disabled>
       {{ $edit ? 'Ubah Data' : 'Simpan Data' }}
     </button>
   </div>
@@ -59,7 +62,8 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const editId = (location.pathname.match(/\/pengguna\/(\d+)\/ubah/) || [])[1];
-let usernameLama = ''; 
+let usernameLama = '';
+let awal = null;   // isi form dari server / kondisi awal, pembanding perubahan
 
 // Password acak untuk pelanggan baru
 function buatPasswordAcak() {
@@ -72,9 +76,25 @@ function buatPasswordAcak() {
 // Nomor telepon: buang +62 / 62 / 0 di depan, sisakan angkanya saja
 const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '').replace(/^0+/, '');
 
+const nilai = () => JSON.stringify([
+  $('nama_pengguna').value.trim(),
+  bersihkanNomor($('no_telpon').value),
+  $('alamat').value.trim(),
+]);
+
+// Tombol aktif hanya kalau form sudah siap dan ada perubahan
+const aturTombol = () => { $('btn').disabled = awal === null || nilai() === awal; };
+
+$('form').addEventListener('input', aturTombol);
+$('form').addEventListener('change', aturTombol);
+
 // ===== Isi form saat mode ubah =====
 (async () => {
-  if (!editId) return;
+  if (!editId) {            // mode tambah: kondisi awal = form kosong
+    awal = nilai();
+    aturTombol();
+    return;
+  }
   try {
     const r = await api('/admin/pengguna/' + editId);
     const x = r.data || r;
@@ -82,6 +102,9 @@ const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, 
     $('no_telpon').value = bersihkanNomor(x.no_telpon);
     $('alamat').value = x.alamat || '';
     usernameLama = x.username || '';
+
+    awal = nilai();         // simpan kondisi awal setelah form terisi
+    aturTombol();
   } catch (e) {
     Notif.tampil('error', 'Gagal Memuat Data', pesanError(e),
       { tombol: 'Kembali', aksi: () => { location.href = '/admin/pengguna'; } });
@@ -92,6 +115,7 @@ const bersihkanNomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, 
 // ===== Simpan =====
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if ($('btn').disabled) return;
 
   const nama = $('nama_pengguna').value.trim();
   const nomor = bersihkanNomor($('no_telpon').value);
@@ -128,7 +152,7 @@ $('form').addEventListener('submit', async (e) => {
 
   } catch (ex) {
     Notif.tampil('error', editId ? 'Gagal Mengubah Data' : 'Gagal Menyimpan', pesanError(ex), { tombol: 'Coba Lagi' });
-    $('btn').disabled = false;
+    aturTombol();
   }
 });
 </script>

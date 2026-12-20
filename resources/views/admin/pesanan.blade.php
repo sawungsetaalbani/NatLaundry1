@@ -46,6 +46,18 @@ let daftar = [];
 const kodeDari = (x) => x.kode_pesanan || kodePesanan(x.id_pesanan);
 const kapital = (s) => esc(String(s || '').toUpperCase());
 
+// ===== Status =====
+const isBatal    = (x) => /batal/i.test(String(x.status_pesanan || ''));
+const isSelesai  = (x) => /selesai/i.test(String(x.status_pesanan || ''));
+const isLunas    = (x) => /lunas/i.test(String(x.status_pembayaran || '')) && !/belum/i.test(String(x.status_pembayaran || ''));
+
+// Alasan pesanan tidak bisa diubah (null = masih bisa diubah)
+const alasanKunci = (x) => {
+  if (isBatal(x)) return 'Pesanan dibatalkan, tidak dapat diubah';
+  if (isSelesai(x) && isLunas(x)) return 'Pesanan selesai dan lunas, tidak dapat diubah';
+  return null;
+};
+
 // ===== Warna status =====
 const warnaPesanan = (s) => {
   const t = String(s || '');
@@ -66,7 +78,7 @@ const barisStatus = (x) => `
     <span class="${warnaBayar(x.status_pembayaran)}">${kapital(x.status_pembayaran)}</span>
   </div>`;
 
-const WEBSITE = 'https://natlaundry.netlify.app/beranda';
+const WEBSITE = 'https://natlaundry.web.id';
 let JENIS = {};
 
 async function muatJenis() {
@@ -108,7 +120,7 @@ function linkWa(x) {
     '*Kode Tracking Pesanan :*',
     kodeDari(x),
     '',
-    `Untuk memantau pesanan laundry anda, masukkan kode pesanan diatas dan redeem pada halaman kode tracking yang dapat anda akses di website ${WEBSITE}`,
+    `Untuk memantau pesanan laundry anda, masukkan kode pesanan diatas dan redeem pada halaman kode tracking yang dapat anda akses melalui website ${WEBSITE}`,
     '',
     garis,
     '',
@@ -140,12 +152,18 @@ function gambar() {
       ? `<a href="${wa}" target="_blank" rel="noopener" class="ib green" title="Kirim WhatsApp"><i data-lucide="messages-circle"></i></a>`
       : `<span class="ib green" title="Nomor telepon pelanggan belum ada" style="opacity:.4;cursor:not-allowed"><i data-lucide="messages-circle"></i></span>`;
 
+    // Tombol ubah: nonaktif kalau pesanan batal / selesai + lunas
+    const kunci = alasanKunci(x);
+    const tombolUbah = kunci
+      ? `<span class="ib" title="${esc(kunci)}" aria-disabled="true" style="opacity:.4;cursor:not-allowed"><i data-lucide="pencil"></i></span>`
+      : `<a href="/admin/pesanan/${x.id_pesanan}/ubah" class="ib" title="Ubah"><i data-lucide="pencil"></i></a>`;
+
     return `
     <tr>
       <td class="c">${i + 1}</td>
       <td>
         <div class="acts">
-          <a href="/admin/pesanan/${x.id_pesanan}/ubah" class="ib" title="Ubah"><i data-lucide="pencil"></i></a>
+          ${tombolUbah}
           <button type="button" class="ib" title="Hapus" onclick="hapus(${x.id_pesanan})"><i data-lucide="trash"></i></button>
           ${tombolWa}
         </div>
@@ -197,8 +215,11 @@ function hapus(id) {
 
 async function prosesHapus(x) {
   try {
-    for (const d of (x.detail_pesanan || [])) {
-      await api('/admin/detail-pesanan/' + idDetail(d), { method: 'DELETE' });
+    // Rincian pesanan batal dikunci di backend, jadi hanya pesanan lain yang rinciannya dihapus satu per satu
+    if (!isBatal(x)) {
+      for (const d of (x.detail_pesanan || [])) {
+        await api('/admin/detail-pesanan/' + idDetail(d), { method: 'DELETE' });
+      }
     }
     await api('/admin/pesanan/' + x.id_pesanan, { method: 'DELETE' });
 

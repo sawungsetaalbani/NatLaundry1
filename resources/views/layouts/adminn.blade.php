@@ -50,7 +50,9 @@
   <!-- SIDEBAR -->
   <input type="checkbox" id="toggle-sidebar" hidden>
   <aside class="sidebar">
-    <div class="logo"><b>NAT</b> Laundry</div>
+    <div class="logo">
+      <img src="{{ asset('images/nat-white.png') }}" alt="NAT Laundry" style="height: 40px; width: auto; display: block;">
+    </div>
     <hr style="border: 1px dashed var(--sky); margin-bottom: 40px;">
     <nav>
       @foreach ($menu as [$url, $nama, $ikon, $aktif])

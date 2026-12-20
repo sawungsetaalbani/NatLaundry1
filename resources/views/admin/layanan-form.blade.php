@@ -7,6 +7,13 @@
   <b>{{ $edit ? 'Ubah Data' : 'Tambah' }}</b> Layanan
 @endsection
 
+@push('styles')
+<style>
+  #btn { background: var(--blue); color: #fff; font-weight: 600; transition: opacity .2s; }
+  #btn:disabled { background: #9aa8ba; opacity: .55; cursor: not-allowed; }
+</style>
+@endpush
+
 @section('content')
 <a href="/admin/layanan" class="kembali" aria-label="Kembali">
   <i data-lucide="chevron-left"></i>
@@ -50,7 +57,7 @@
   </div>
 
   <div class="below">
-    <button type="submit" id="btn" class="btn lg" style="background:var(--blue);color:#fff;font-weight:600">
+    <button type="submit" id="btn" class="btn lg" disabled>
       {{ $edit ? 'Ubah Data' : 'Simpan Data' }}
     </button>
   </div>
@@ -63,6 +70,22 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const editId = (location.pathname.match(/\/layanan\/(\d+)\/ubah/) || [])[1];
+
+let awal = null;   // isi form dari server / kondisi awal, pembanding perubahan
+
+const nilai = () => JSON.stringify([
+  $('id_jenis').value,
+  $('tipe').value,
+  $('nama_layanan').value.trim(),
+  $('harga').value,
+  $('satuan').value,
+]);
+
+// Tombol aktif hanya kalau form sudah siap dan ada perubahan
+const aturTombol = () => { $('btn').disabled = awal === null || nilai() === awal; };
+
+$('form').addEventListener('input', aturTombol);
+$('form').addEventListener('change', aturTombol);
 
 function setPilihan(sel, nilai) {
   if (nilai && ![...sel.options].some(o => o.value === nilai)) sel.add(new Option(nilai, nilai));
@@ -84,15 +107,19 @@ function setPilihan(sel, nilai) {
       $('harga').value = Number(x.harga);
       setPilihan($('satuan'), x.satuan);
     }
+
+    awal = nilai();   // simpan kondisi awal setelah form terisi
+    aturTombol();
   } catch (e) {
     Notif.tampil('error', 'Gagal Memuat Data', pesanError(e),
       editId ? { tombol: 'Kembali', aksi: () => { location.href = '/admin/layanan'; } } : { tombol: 'Oke' });
-    if (editId) $('btn').disabled = true;
+    $('btn').disabled = true;
   }
 })();
 
 $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if ($('btn').disabled) return;
 
   const nama = $('nama_layanan').value.trim();
   const harga = $('harga').value;
@@ -127,7 +154,7 @@ $('form').addEventListener('submit', async (e) => {
 
   } catch (ex) {
     Notif.tampil('error', editId ? 'Gagal Mengubah Data' : 'Gagal Menyimpan', pesanError(ex), { tombol: 'Coba Lagi' });
-    $('btn').disabled = false;
+    aturTombol();
   }
 });
 </script>

@@ -24,7 +24,7 @@
 
     {{-- NAVBAR --}}
     <header class="navbar">
-        <span class="logo"><b style="font-style: normal;">NAT</b> Laundry</span>
+        <img src="{{ asset('images/nat-color.png') }}" alt="NAT Laundry" style="height: 40px; width: auto; display: block;">
 
         <input type="checkbox" id="menu-toggle" class="menu-toggle">
         <label for="menu-toggle" class="hamburger" aria-label="Buka menu">

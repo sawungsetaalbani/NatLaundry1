@@ -93,13 +93,13 @@
 
 const $ = id => document.getElementById(id);
 
-const KODE = ambilKodeTracking();   // dari layout: ?kode= atau sesi
+const KODE = ambilKodeTracking();  
 
 const URL_RIWAYAT = k => `/pesanan/kode/${encodeURIComponent(k)}/riwayat`;
 const URL_PDF     = k => `/pesanan/kode/${encodeURIComponent(k)}/riwayat/export-pdf`;
 
 if (!KODE) {
-    location.replace('/');          // tanpa kode: tidak boleh masuk
+    location.replace('/');
 } else {
     $('btn-kembali').href = '/pesanan?kode=' + encodeURIComponent(KODE);
 }
@@ -208,6 +208,7 @@ const kartu = x => {
     </article>`;
 };
 
+
 // =========================================
 // 5. FILTER, PENCARIAN, DAN PAGINATION
 // =========================================
@@ -228,16 +229,14 @@ function tampil() {
 
     const hasil = semua.filter(x => {
         const tanggal = String(x.tgl_pesanan || x.created_at).slice(0, 10);
-
-        // Filter bulan
         if (bln && parseInt(tanggal.slice(5, 7), 10) !== bln) return false;
 
         if (kata) {
             const teks = [
-                x.status_pesanan,                                    // status pesanan
+                x.status_pesanan,
                 ...(x.detail_pesanan || []).flatMap(d => [
-                    d.layanan?.nama_layanan,                         // nama layanan, mis. "Setrika"
-                    d.layanan?.jenis_layanan?.nama_jenis,            // jenis, mis. "Cuci Kiloan"
+                    d.layanan?.nama_layanan,
+                    d.layanan?.jenis_layanan?.nama_jenis,
                 ]),
             ].join(' ').toLowerCase();
 
@@ -247,7 +246,6 @@ function tampil() {
         return true;
     });
 
-    // Pagination
     const totalHal = Math.max(1, Math.ceil(hasil.length / perHal));
     halaman = Math.min(halaman, totalHal);
 
@@ -282,7 +280,6 @@ $('btn-pdf').addEventListener('click', async e => {
         return;
     }
 
-    // Tahun terbaru yang punya data di bulan yang dipilih
     const tahunAda = semua
         .map(x => String(x.tgl_pesanan || x.created_at).slice(0, 10))
         .filter(t => parseInt(t.slice(5, 7), 10) === bln)
@@ -341,7 +338,7 @@ $('next').addEventListener('click', e => {
         const res = await api(URL_RIWAYAT(KODE));
 
         pelanggan = res.pelanggan || {};
-        semua = res.data || [];an
+        semua = res.data || [];
         try { sessionStorage.setItem('kode_pesanan', KODE); } catch (e) {}
         bersihkanUrlKode();
         sinkronMenuPesanan();

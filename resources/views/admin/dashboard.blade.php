@@ -27,6 +27,14 @@
   :where(.dash) a { text-decoration: none; }
   .dash .hidden { display: none !important; }
   .dash .lc { width: 14px; height: 14px; stroke-width: 2; }
+
+  /* ===== Popup filter (di tengah layar) ===== */
+  .fm { position: fixed; inset: 0; z-index: 998; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 55, .55); }
+  .fm.show { display: flex; }
+  .fm-box { position: relative; width: 100%; max-width: 420px; padding: 30px 26px 24px; border-radius: 18px; background: #fff; box-shadow: 0 12px 32px rgba(49, 91, 140, .25); animation: fmPop .25s ease; }
+  .fm-x { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #E3ECF6; color: #2F5B8C; font-size: 20px; line-height: 1; cursor: pointer; }
+  .fm-x:hover { background: #d3e1f1; }
+  @keyframes fmPop { 0% { transform: scale(.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 </style>
 @endpush
 
@@ -34,7 +42,6 @@
   $kartu = 'border border-brand-light/60 rounded-xl p-4 sm:p-5 relative bg-white min-w-0';
   $lingkar = 'absolute top-4 right-4 w-7 h-7 rounded-full bg-[#E3E9F2] text-brand-light flex items-center justify-center';
   $btnFilter = 'flex items-center gap-2 bg-[#DCE3EC] text-brand text-[11px] px-4 py-1.5 rounded-lg hover:opacity-90';
-  $panelFilter = 'panel-filter hidden absolute right-0 mt-2 z-20 w-72 max-w-[calc(100vw-3rem)] bg-white border border-brand-light/60 rounded-xl shadow-lg p-4 sm:p-5';
 @endphp
 
 @section('content')
@@ -77,10 +84,7 @@
           <h2 class="font-semibold text-brand">Grafik Penjualan</h2>
           <p id="sub-penjualan" class="text-[10px] text-brand-light uppercase"></p>
         </div>
-        <div class="relative">
-          <button id="btn-filter-penjualan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
-          <div id="panel-penjualan" class="{{ $panelFilter }}"></div>
-        </div>
+        <button id="btn-filter-penjualan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
       </div>
       <div class="relative h-56 sm:h-64 xl:h-72 mt-4"><canvas id="grafik"></canvas></div>
     </div>
@@ -92,10 +96,7 @@
           <h2 class="font-semibold text-brand">Grafik Pertumbuhan Pelanggan</h2>
           <p id="sub-pelanggan" class="text-[10px] text-brand-light uppercase"></p>
         </div>
-        <div class="relative">
-          <button id="btn-filter-pelanggan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
-          <div id="panel-pelanggan" class="{{ $panelFilter }}"></div>
-        </div>
+        <button id="btn-filter-pelanggan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
       </div>
       <div class="relative h-56 sm:h-64 xl:h-72 mt-4"><canvas id="grafik-pelanggan"></canvas></div>
     </div>
@@ -123,6 +124,14 @@
         <tbody id="tbody" class="text-center"></tbody>
       </table>
     </div>
+  </div>
+</div>
+
+{{-- Popup filter (dipakai bersama oleh dua grafik) --}}
+<div id="filter-modal" class="fm" role="dialog" aria-modal="true">
+  <div class="fm-box">
+    <button type="button" class="fm-x" id="filter-x" aria-label="Tutup">&times;</button>
+    <div id="filter-isi"></div>
   </div>
 </div>
 
@@ -154,70 +163,72 @@ function singkat(v) {
   return v;
 }
 
-/* ================== KOMPONEN FILTER (popup "Filtering Data Grafik") ================== */
+/* ================== KOMPONEN FILTER (popup tengah layar) ================== */
 const TAHUN_OPSI = Array.from({ length: 5 }, (_, i) => tahunIni - i);
 const opsiTahun = (sel) => TAHUN_OPSI.map(t => `<option value="${t}" ${t == sel ? 'selected' : ''}>${t}</option>`).join('');
 const opsiBulan = (sel) => BULAN_PENUH.map((b, i) => `<option value="${i + 1}" ${i + 1 == sel ? 'selected' : ''}>${b}</option>`).join('');
 
-const CHEVRON = '<svg class="w-3 h-3 absolute right-3 top-1/2 -translate-y-1/2 text-brand pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-const SEL = 'w-full appearance-none border border-brand-light/60 rounded-lg pl-3 pr-8 py-1.5 text-xs text-brand bg-white focus:outline-none focus:border-brand';
+const CHEVRON = '<svg class="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-brand pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const SEL = 'w-full appearance-none border border-brand-light/60 rounded-lg pl-3.5 pr-9 py-2.5 text-sm text-brand bg-white focus:outline-none focus:border-brand';
 const selBox = (key, isi) => `<span class="relative block flex-1"><select data-k="${key}" class="${SEL}">${isi}</select>${CHEVRON}</span>`;
 
-const JUDUL = '<h3 class="text-center text-xs font-semibold text-brand">Filtering Data Grafik</h3>';
-const LABEL = (t) => `<p class="text-[11px] text-brand">${t}</p>`;
+const JUDUL = '<h3 class="text-center text-lg font-semibold text-brand">Filtering Data Grafik</h3>';
+const LABEL = (t) => `<p class="text-sm text-brand">${t}</p>`;
 const FOOTER = `
-  <div class="mt-5 flex justify-end gap-2">
-    <button type="button" data-aksi="reset" class="flex items-center gap-1.5 bg-[#DCE3EC] text-brand-light text-[10px] px-3 py-1.5 rounded-md hover:opacity-90">Reset Filter <span>&times;</span></button>
-    <button type="button" data-aksi="terapkan" class="bg-brand text-white text-[10px] px-4 py-1.5 rounded-md hover:bg-brand-dark">Terapkan</button>
+  <div class="mt-6 flex justify-end gap-2.5">
+    <button type="button" data-aksi="reset" class="flex items-center gap-1.5 bg-[#DCE3EC] text-brand-light text-xs px-4 py-2 rounded-lg hover:opacity-90">Reset Filter <span>&times;</span></button>
+    <button type="button" data-aksi="terapkan" class="bg-brand text-white text-xs px-5 py-2 rounded-lg hover:bg-brand-dark">Terapkan</button>
   </div>`;
 
-function tutupSemuaFilter() {
-  document.querySelectorAll('.panel-filter').forEach(p => p.classList.add('hidden'));
-}
-document.addEventListener('click', tutupSemuaFilter);
+// Satu popup dipakai bersama; aktif = filter yang sedang dibuka
+const modal = $('filter-modal');
+const isi = $('filter-isi');
+let aktif = null;
 
-function pasangFilter({ btn, panel, awal, bentuk, terapkan }) {
-  let state = awal();
-  let draft = { ...state };
-  const render = () => { panel.innerHTML = bentuk(draft); };
+const tutupModal = () => { modal.classList.remove('show'); aktif = null; };
 
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const mauBuka = panel.classList.contains('hidden');
-    tutupSemuaFilter();
-    if (mauBuka) {
-      draft = { ...state };
-      render();
-      panel.classList.remove('hidden');
-    }
+modal.addEventListener('click', (e) => { if (e.target === modal) tutupModal(); });
+$('filter-x').addEventListener('click', tutupModal);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupModal(); });
+
+isi.addEventListener('click', (e) => {
+  if (!aktif) return;
+  const m = e.target.closest('[data-mode]');
+  if (m) { aktif.draft.mode = m.dataset.mode; aktif.render(); return; }
+
+  const a = e.target.closest('[data-aksi]');
+  if (!a) return;
+  if (a.dataset.aksi === 'reset') {
+    aktif.state = aktif.awal();
+    aktif.draft = { ...aktif.state };
+    aktif.render();
+    aktif.terapkan(aktif.state);
+  } else if (a.dataset.aksi === 'terapkan') {
+    aktif.state = { ...aktif.draft };
+    if (aktif.state.from > aktif.state.to) [aktif.state.from, aktif.state.to] = [aktif.state.to, aktif.state.from];
+    const s = aktif.state, fn = aktif.terapkan;
+    tutupModal();
+    fn(s);
+  }
+});
+
+isi.addEventListener('change', (e) => {
+  const k = e.target.dataset.k;
+  if (aktif && k) aktif.draft[k] = Number(e.target.value);
+});
+
+function pasangFilter({ btn, awal, bentuk, terapkan }) {
+  const f = { awal, terapkan, state: awal(), draft: null };
+  f.render = () => { isi.innerHTML = bentuk(f.draft); };
+
+  btn.addEventListener('click', () => {
+    f.draft = { ...f.state };
+    aktif = f;
+    f.render();
+    modal.classList.add('show');
   });
 
-  panel.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const m = e.target.closest('[data-mode]');
-    if (m) { draft.mode = m.dataset.mode; render(); return; }
-
-    const a = e.target.closest('[data-aksi]');
-    if (!a) return;
-    if (a.dataset.aksi === 'reset') {
-      state = awal();
-      draft = { ...state };
-      render();
-      terapkan(state);
-    } else if (a.dataset.aksi === 'terapkan') {
-      state = { ...draft };
-      if (state.from > state.to) [state.from, state.to] = [state.to, state.from];
-      panel.classList.add('hidden');
-      terapkan(state);
-    }
-  });
-
-  panel.addEventListener('change', (e) => {
-    const k = e.target.dataset.k;
-    if (k) draft[k] = Number(e.target.value);
-  });
-
-  terapkan(state);
+  terapkan(f.state);
 }
 
 /* ================== GRAFIK ================== */
@@ -262,32 +273,32 @@ let chartPenjualan = null;
 
 const bentukPenjualan = (d) => {
   const tombol = (m, t) =>
-    `<button type="button" data-mode="${m}" class="flex-1 text-[10px] py-1.5 rounded-md ${d.mode === m ? 'bg-brand text-white' : 'bg-[#DCE3EC] text-brand'}">${t}</button>`;
+    `<button type="button" data-mode="${m}" class="flex-1 text-xs py-2.5 rounded-lg ${d.mode === m ? 'bg-brand text-white' : 'bg-[#DCE3EC] text-brand'}">${t}</button>`;
 
-  let isi = '';
+  let konten = '';
   if (d.mode === 'tahunan') {
-    isi = `${LABEL('Rentang Tahun')}
-      <div class="mt-2 flex items-center gap-2">
+    konten = `${LABEL('Rentang Tahun')}
+      <div class="mt-2.5 flex items-center gap-2.5">
         ${selBox('from', opsiTahun(d.from))}
-        <span class="text-[10px] text-brand">s.d</span>
+        <span class="text-sm text-brand">s.d</span>
         ${selBox('to', opsiTahun(d.to))}
       </div>`;
   } else if (d.mode === 'mingguan') {
-    isi = `${LABEL('Sesuaikan bulan dan tahun!')}
-      <div class="mt-2 flex items-center gap-2">
+    konten = `${LABEL('Sesuaikan bulan dan tahun!')}
+      <div class="mt-2.5 flex items-center gap-2.5">
         ${selBox('month', opsiBulan(d.month))}
         ${selBox('year', opsiTahun(d.year))}
       </div>`;
   } else {
-    isi = `${LABEL('Pilih tahun pendapatan')}
-      <div class="mt-2 flex">${selBox('year', opsiTahun(d.year))}</div>`;
+    konten = `${LABEL('Pilih tahun pendapatan')}
+      <div class="mt-2.5 flex">${selBox('year', opsiTahun(d.year))}</div>`;
   }
 
   return `${JUDUL}
-    <p class="mt-4 text-[11px] text-brand">Pilih Jenis Filtering</p>
-    <div class="mt-2 flex gap-2">${tombol('tahunan', 'TAHUNAN')}${tombol('bulanan', 'BULANAN')}${tombol('mingguan', 'MINGGUAN')}</div>
-    <hr class="my-4 border-t border-dashed border-slate-300">
-    ${isi}
+    <p class="mt-5 text-sm text-brand">Pilih Jenis Filtering</p>
+    <div class="mt-2.5 flex gap-2">${tombol('tahunan', 'TAHUNAN')}${tombol('bulanan', 'BULANAN')}${tombol('mingguan', 'MINGGUAN')}</div>
+    <hr class="my-5 border-t border-dashed border-slate-300">
+    ${konten}
     ${FOOTER}`;
 };
 
@@ -316,17 +327,17 @@ async function muatGrafikPenjualan(s) {
 
 pasangFilter({
   btn: $('btn-filter-penjualan'),
-  panel: $('panel-penjualan'),
   awal: () => ({ mode: 'bulanan', from: tahunIni, to: tahunIni, year: tahunIni, month: bulanIni }),
   bentuk: bentukPenjualan,
   terapkan: muatGrafikPenjualan,
 });
 
+/* ---- Grafik Pertumbuhan Pelanggan: pilih tahun ---- */
 let chartPelanggan = null;
 
 const bentukPelanggan = (d) => `${JUDUL}
-  <div class="mt-4">${LABEL('Rentang Tahun')}
-    <div class="mt-2 w-32 flex">${selBox('year', opsiTahun(d.year))}</div>
+  <div class="mt-5">${LABEL('Pilih tahun')}
+    <div class="mt-2.5 flex">${selBox('year', opsiTahun(d.year))}</div>
   </div>
   ${FOOTER}`;
 
@@ -341,7 +352,6 @@ async function muatGrafikPelanggan(s) {
 
 pasangFilter({
   btn: $('btn-filter-pelanggan'),
-  panel: $('panel-pelanggan'),
   awal: () => ({ year: tahunIni }),
   bentuk: bentukPelanggan,
   terapkan: muatGrafikPelanggan,

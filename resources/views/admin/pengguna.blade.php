@@ -72,12 +72,32 @@ async function muat() {
   } catch (e) { $('tbody').innerHTML = rowsKosong(5, esc(e.message)); }
 }
 
-function hapus(id) {
+// Popup: pelanggan masih punya data pesanan
+function tolakHapus(x, pesan) {
+  Notif.tampil('warning', 'Pelanggan Tidak Dapat Dihapus',
+    pesan || `Pelanggan "${x.nama_pengguna || '-'}" tidak dapat dihapus karena masih memiliki data pesanan.`,
+    { tombol: 'Oke' });
+}
+
+// Cek ke daftar pesanan: apakah pelanggan ini pernah memesan
+async function punyaPesanan(idPengguna) {
+  const res = await api('/admin/pesanan');
+  const semua = Array.isArray(res) ? res : (res.data || []);
+  return semua.some(p => String(p.id_pengguna ?? p.pengguna?.id_pengguna) === String(idPengguna));
+}
+
+async function hapus(id) {
   const x = daftar.find(d => String(d.id_pengguna) === String(id));
   if (!x) return;
 
+  // Kalau pengecekan gagal (mis. koneksi), lanjut saja ke konfirmasi:
+  // server tetap menolak kalau pelanggan masih punya pesanan.
+  try {
+    if (await punyaPesanan(x.id_pengguna)) return tolakHapus(x);
+  } catch (_) { /* diabaikan, dijaga oleh server */ }
+
   Notif.tampil('warning', 'Hapus Pelanggan?',
-    `Apakah data yakin ingin menghapus pelanggan "${x.nama_pengguna || '-'}" ?`,
+    `Apakah anda yakin ingin menghapus pelanggan "${x.nama_pengguna || '-'}" ?`,
     {
       tombol: 'Ya, Hapus',
       tombolGaya: 'error',
@@ -92,6 +112,8 @@ async function prosesHapus(x) {
     muat();
     Notif.tampil('success', 'Berhasil Dihapus', `Pelanggan "${x.nama_pengguna || '-'}" berhasil dihapus.`, { otomatis: 1800 });
   } catch (e) {
+    // Server menolak karena pelanggan masih punya pesanan
+    if (e && (e.status === 409 || e.status === 422)) return tolakHapus(x, pesanError(e));
     Notif.tampil('error', 'Gagal Menghapus', pesanError(e), { tombol: 'Oke' });
   }
 }
