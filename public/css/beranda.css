@@ -42,7 +42,7 @@
     padding: 12px 28px;
     border-radius: 13px;
 
-    background: #668dbc;
+    background: var(--blue);
     color: #fff;
     font-family: inherit;
     font-size: 14px;
@@ -51,7 +51,7 @@
 }
 
 .btn:hover {
-    background: var(--blue);
+    background: #244a78;
 }
 
 .btn.light {
