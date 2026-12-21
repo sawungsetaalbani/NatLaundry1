@@ -18,7 +18,7 @@
 <style>
   :where(.dash) *, :where(.dash) ::before, :where(.dash) ::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
   :where(.dash) h2, :where(.dash) h3, :where(.dash) p { margin: 0; font-size: inherit; }
-  :where(.dash) h2 { font-size: 1rem; }
+  :where(.dash) h2 { font-size: 17px; }
   :where(.dash) hr { border: 0; border-top: 1px dashed #cbd5e1; height: 0; }
   :where(.dash) button, :where(.dash) select { font: inherit; color: inherit; margin: 0; cursor: pointer; }
   :where(.dash) button { background: transparent; }
@@ -32,7 +32,7 @@
   .fm { position: fixed; inset: 0; z-index: 998; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 55, .55); }
   .fm.show { display: flex; }
   .fm-box { position: relative; width: 100%; max-width: 420px; padding: 30px 26px 24px; border-radius: 18px; background: #fff; box-shadow: 0 12px 32px rgba(49, 91, 140, .25); animation: fmPop .25s ease; }
-  .fm-x { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #E3ECF6; color: #2F5B8C; font-size: 20px; line-height: 1; cursor: pointer; }
+  .fm-x { position: absolute; top: 12px; right: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: #E3ECF6; color: #2F5B8C; font-size: 21px; line-height: 1; cursor: pointer; }
   .fm-x:hover { background: #d3e1f1; }
   @keyframes fmPop { 0% { transform: scale(.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 </style>
@@ -41,7 +41,7 @@
 @php
   $kartu = 'border border-brand-light/60 rounded-xl p-4 sm:p-5 relative bg-white min-w-0';
   $lingkar = 'absolute top-4 right-4 w-7 h-7 rounded-full bg-[#E3E9F2] text-brand-light flex items-center justify-center';
-  $btnFilter = 'flex items-center gap-2 bg-[#DCE3EC] text-brand text-[11px] px-4 py-1.5 rounded-lg hover:opacity-90';
+  $btnFilter = 'flex items-center gap-2 bg-[#DCE3EC] text-brand text-[12px] px-4 py-1.5 rounded-lg hover:opacity-90';
 @endphp
 
 @section('content')
@@ -51,27 +51,27 @@
 <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
   <div class="{{ $kartu }}">
     <span class="{{ $lingkar }}"><i data-lucide="shopping-cart" class="lc"></i></span>
-    <p class="text-xs text-brand pr-8">Pesanan Diproses</p>
-    <p id="k-proses" class="mt-2 text-3xl font-bold text-brand">-</p>
-    <p id="k-periode" class="text-[10px] text-brand-light text-right"></p>
+    <p class="text-[13px] text-brand pr-8">Pesanan Diproses</p>
+    <p id="k-proses" class="mt-2 text-[25px] font-bold text-brand">-</p>
+    <p id="k-periode" class="text-[11px] text-brand-light text-right"></p>
   </div>
 
   <div class="{{ $kartu }}">
     <span class="{{ $lingkar }}"><i data-lucide="users" class="lc"></i></span>
-    <p class="text-xs text-brand pr-8">Pelanggan Aktif</p>
-    <p id="k-pelanggan" class="mt-2 text-3xl font-bold text-brand">-</p>
+    <p class="text-[13px] text-brand pr-8">Pelanggan Aktif</p>
+    <p id="k-pelanggan" class="mt-2 text-[25px] font-bold text-brand">-</p>
   </div>
 
   <div class="{{ $kartu }}">
     <span class="{{ $lingkar }}"><i data-lucide="wallet" class="lc"></i></span>
-    <p class="text-xs text-brand pr-8">Total Pendapatan</p>
-    <p id="k-total" class="mt-2 text-xl sm:text-2xl font-bold text-brand break-words">-</p>
+    <p class="text-[13px] text-brand pr-8">Total Pendapatan</p>
+    <p id="k-total" class="mt-2 text-[21px] sm:text-[25px] font-bold text-brand break-words">-</p>
   </div>
 
   <div class="{{ $kartu }}">
     <span class="{{ $lingkar }}"><i data-lucide="calendar-days" class="lc"></i></span>
-    <p id="k-label-bulan" class="text-xs text-brand pr-8">Pendapatan / Bulan</p>
-    <p id="k-bulanan" class="mt-2 text-xl sm:text-2xl font-bold text-brand break-words">-</p>
+    <p id="k-label-bulan" class="text-[13px] text-brand pr-8">Pendapatan / Bulan</p>
+    <p id="k-bulanan" class="mt-2 text-[21px] sm:text-[25px] font-bold text-brand break-words">-</p>
   </div>
 </div>
 
@@ -82,7 +82,7 @@
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="font-semibold text-brand">Grafik Penjualan</h2>
-          <p id="sub-penjualan" class="text-[10px] text-brand-light uppercase"></p>
+          <p id="sub-penjualan" class="text-[11px] text-brand-light uppercase"></p>
         </div>
         <button id="btn-filter-penjualan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
       </div>
@@ -94,7 +94,7 @@
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="font-semibold text-brand">Grafik Pertumbuhan Pelanggan</h2>
-          <p id="sub-pelanggan" class="text-[10px] text-brand-light uppercase"></p>
+          <p id="sub-pelanggan" class="text-[11px] text-brand-light uppercase"></p>
         </div>
         <button id="btn-filter-pelanggan" type="button" class="{{ $btnFilter }}"><i data-lucide="funnel" class="lc"></i> Filter data</button>
       </div>
@@ -107,13 +107,13 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="font-semibold text-brand">Data Pesanan</h2>
-        <p class="text-[10px] text-brand-light">DIPROSES</p>
+        <p class="text-[11px] text-brand-light">DIPROSES</p>
       </div>
-      <a href="/admin/pesanan" class="bg-brand text-white text-[11px] px-3 py-1.5 rounded-lg hover:bg-brand-dark">Detail data</a>
+      <a href="/admin/pesanan" class="bg-brand text-white text-[12px] px-3 py-1.5 rounded-lg hover:bg-brand-dark">Detail data</a>
     </div>
 
     <div class="mt-4 rounded-t-lg overflow-x-auto">
-      <table class="w-full min-w-[260px] text-[11px] sm:text-xs xl:text-[11px] text-brand">
+      <table class="w-full min-w-[260px] text-[12px] sm:text-[13px] xl:text-[12px] text-brand">
         <thead class="bg-[#4F8DB8] text-white">
           <tr>
             <th class="py-2 px-2 font-medium w-8">No.</th>
@@ -169,15 +169,15 @@ const opsiTahun = (sel) => TAHUN_OPSI.map(t => `<option value="${t}" ${t == sel 
 const opsiBulan = (sel) => BULAN_PENUH.map((b, i) => `<option value="${i + 1}" ${i + 1 == sel ? 'selected' : ''}>${b}</option>`).join('');
 
 const CHEVRON = '<svg class="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-brand pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-const SEL = 'w-full appearance-none border border-brand-light/60 rounded-lg pl-3.5 pr-9 py-2.5 text-sm text-brand bg-white focus:outline-none focus:border-brand';
+const SEL = 'w-full appearance-none border border-brand-light/60 rounded-lg pl-3.5 pr-9 py-2.5 text-[15px] text-brand bg-white focus:outline-none focus:border-brand';
 const selBox = (key, isi) => `<span class="relative block flex-1"><select data-k="${key}" class="${SEL}">${isi}</select>${CHEVRON}</span>`;
 
-const JUDUL = '<h3 class="text-center text-lg font-semibold text-brand">Filtering Data Grafik</h3>';
-const LABEL = (t) => `<p class="text-sm text-brand">${t}</p>`;
+const JUDUL = '<h3 class="text-center text-[19px] font-semibold text-brand">Filtering Data Grafik</h3>';
+const LABEL = (t) => `<p class="text-[15px] text-brand">${t}</p>`;
 const FOOTER = `
   <div class="mt-6 flex justify-end gap-2.5">
-    <button type="button" data-aksi="reset" class="flex items-center gap-1.5 bg-[#DCE3EC] text-brand-light text-xs px-4 py-2 rounded-lg hover:opacity-90">Reset Filter <span>&times;</span></button>
-    <button type="button" data-aksi="terapkan" class="bg-brand text-white text-xs px-5 py-2 rounded-lg hover:bg-brand-dark">Terapkan</button>
+    <button type="button" data-aksi="reset" class="flex items-center gap-1.5 bg-[#DCE3EC] text-brand-light text-[13px] px-4 py-2 rounded-lg hover:opacity-90">Reset Filter <span>&times;</span></button>
+    <button type="button" data-aksi="terapkan" class="bg-brand text-white text-[13px] px-5 py-2 rounded-lg hover:bg-brand-dark">Terapkan</button>
   </div>`;
 
 // Satu popup dipakai bersama; aktif = filter yang sedang dibuka
@@ -256,12 +256,12 @@ function buatGrafik(canvasId, lama, labels, nilai, palet, labelTooltip) {
         tooltip: { callbacks: { label: (c) => labelTooltip(c.parsed.y) } },
       },
       scales: {
-        x: { grid: { display: false }, border: { display: false }, ticks: { color: '#2F5B8C', font: { size: window.innerWidth < 640 ? 9 : 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 7 : 12 } },
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: '#2F5B8C', font: { size: window.innerWidth < 640 ? 10 : 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 7 : 12 } },
         y: {
           beginAtZero: true,
           grid: { display: false },
           border: { display: false },
-          ticks: { color: '#2F5B8C', font: { size: window.innerWidth < 640 ? 9 : 10 }, callback: singkat, precision: 0, maxTicksLimit: 6 },
+          ticks: { color: '#2F5B8C', font: { size: window.innerWidth < 640 ? 10 : 11 }, callback: singkat, precision: 0, maxTicksLimit: 6 },
         },
       },
     },
@@ -273,14 +273,14 @@ let chartPenjualan = null;
 
 const bentukPenjualan = (d) => {
   const tombol = (m, t) =>
-    `<button type="button" data-mode="${m}" class="flex-1 text-xs py-2.5 rounded-lg ${d.mode === m ? 'bg-brand text-white' : 'bg-[#DCE3EC] text-brand'}">${t}</button>`;
+    `<button type="button" data-mode="${m}" class="flex-1 text-[13px] py-2.5 rounded-lg ${d.mode === m ? 'bg-brand text-white' : 'bg-[#DCE3EC] text-brand'}">${t}</button>`;
 
   let konten = '';
   if (d.mode === 'tahunan') {
     konten = `${LABEL('Rentang Tahun')}
       <div class="mt-2.5 flex items-center gap-2.5">
         ${selBox('from', opsiTahun(d.from))}
-        <span class="text-sm text-brand">s.d</span>
+        <span class="text-[15px] text-brand">s.d</span>
         ${selBox('to', opsiTahun(d.to))}
       </div>`;
   } else if (d.mode === 'mingguan') {
@@ -295,7 +295,7 @@ const bentukPenjualan = (d) => {
   }
 
   return `${JUDUL}
-    <p class="mt-5 text-sm text-brand">Pilih Jenis Filtering</p>
+    <p class="mt-5 text-[15px] text-brand">Pilih Jenis Filtering</p>
     <div class="mt-2.5 flex gap-2">${tombol('tahunan', 'TAHUNAN')}${tombol('bulanan', 'BULANAN')}${tombol('mingguan', 'MINGGUAN')}</div>
     <hr class="my-5 border-t border-dashed border-slate-300">
     ${konten}

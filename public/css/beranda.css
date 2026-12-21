@@ -11,7 +11,7 @@
 }
 
 .hero h1 {
-    font-size: 39px;
+    font-size: 43px;
     font-weight: 400;
     line-height: 1.25;
     letter-spacing: -1.5px;
@@ -24,7 +24,7 @@
 .hero p {
     max-width: 450px;
     margin: 16px 0 24px;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.6;
     color: var(--sky);
 }
@@ -34,23 +34,24 @@
     align-items: center;
     gap: 40px;
     padding-top: 30px;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .btn {
     display: inline-block;
     padding: 12px 28px;
     border-radius: 13px;
-    background: var(--blue);
+
+    background: #668dbc;
     color: #fff;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
 }
 
 .btn:hover {
-    background: #244a78;
+    background: var(--blue);
 }
 
 .btn.light {
@@ -65,7 +66,7 @@
 
 .btn.sm {
     padding: 5px 12px;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .join-link {
@@ -74,7 +75,7 @@
     align-items: center;
     gap: 14px;
     color: var(--sky);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 500;
     white-space: nowrap;
 }
@@ -158,7 +159,7 @@
     border: 1px dashed var(--sky);
     border-radius: 10px;
     color: var(--sky);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     line-height: 1.3;
     white-space: nowrap;
@@ -198,14 +199,14 @@
 }
 
 .sec-head h2 {
-    font-size: 25px;
+    font-size: 26px;
     font-weight: 600;
     letter-spacing: -1.5px;
 }
 
 .sec-head p {
     margin-top: 2px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--sky);
 }
 
@@ -263,7 +264,7 @@
     border-radius: 12px 0 0 12px;
     background: var(--blue);
     color: #fff;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -272,7 +273,7 @@
     flex: 1;
     padding: 16px 18px 16px 36px;
     list-style: disc;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
 }
 
@@ -317,13 +318,13 @@
 
 .step h4 {
     margin-bottom: 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
 }
 
 .step p {
     color: var(--sky);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
 }
 
@@ -332,7 +333,7 @@
     align-items: center;
     justify-content: center;
     color: var(--blue);
-    font-size: 17px;
+    font-size: 18px;
 }
 
 
@@ -360,13 +361,13 @@
 }
 
 .visit-col-left h2 {
-    font-size: 25px;
+    font-size: 26px;
     font-weight: 600;
 }
 
 .visit-col-left p {
     margin: 2px 0 20px;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .visit-col-right {
@@ -380,7 +381,7 @@
     border-radius: 10px;
     background: #fff;
     color: var(--blue);
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .hours {
@@ -388,7 +389,7 @@
     grid-template-columns: auto 1fr;
     gap: 4px 32px;
     margin-top: 10px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
 }
 
@@ -398,7 +399,7 @@
     gap: 15px;
     margin-top: 40px;
     color: #fff;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .contact .ic {
@@ -483,13 +484,13 @@
 
 .modal-box h3 {
     margin-bottom: 14px;
-    font-size: 16px;
+    font-size: 17px;
 }
 
 .modal-box table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .modal-box th {
@@ -534,14 +535,31 @@
         display: none;
     }
 
+    /* Versi HP: judul & deskripsi hero tetap di ukuran semula */
     .hero h1 {
-        font-size: 27px;
+        font-size: 32px;
+    }
+
+    .hero p {
+        font-size: 15px;
     }
 
     .sec-head {
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
+    }
+
+    .step h4 {
+        margin-bottom: 8px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .step p {
+        color: var(--sky);
+        font-size: 13px;
+        line-height: 1.5;
     }
 }
 
@@ -562,7 +580,7 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        font-size: 14px;
+        font-size: 15px;
     }
 
     .join-icon {
@@ -620,7 +638,7 @@
 @media (max-width: 480px) {
     .join-link {
         gap: 8px;
-        font-size: 15px;
+        font-size: 16px;
     }
 
     .join-icon {
@@ -647,7 +665,7 @@
 }
 
 .tracking-heading h2 {
-    font-size: 23px;
+    font-size: 24px;
     font-weight: 600;
     letter-spacing: -1px;
     color: var(--blue);
@@ -655,7 +673,7 @@
 
 .tracking-heading p {
     margin-top: 4px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--sky);
 }
 
@@ -680,7 +698,7 @@
     background: #fff;
     color: var(--blue);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     text-transform: uppercase;
 }
 
@@ -703,7 +721,7 @@
     background: var(--join-bg);
     color: var(--blue);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -726,10 +744,9 @@
     stroke-width: 2;
 }
 
-/* pesan error redeem */
 .tracking-error {
     margin-top: 14px;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--danger);
 }
 
@@ -737,10 +754,9 @@
     display: none;
 }
 
-/* teks "Memuat layanan..." / error layanan */
 .loading-text {
     grid-column: 1 / -1;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--sky);
 }
 
